@@ -37,6 +37,7 @@ Open `http://127.0.0.1:8000`.
 - WAV impulse-response analysis
 - Exact OSC and MSC hex previews
 - JSON session export
+- 5,000-row virtual theater actor dataset summary and sample preview
 
 ## API endpoints
 
@@ -52,6 +53,8 @@ Open `http://127.0.0.1:8000`.
 | `POST /api/msc/build` | Build a validated MSC frame |
 | `POST /api/equalization/notch` | Clamp an EQ notch proposal |
 | `GET /api/session/{id}/export` | Export session JSON |
+| `GET /api/dataset/summary` | Summarize the 5,000-row virtual theater dataset |
+| `GET /api/dataset/rows` | Return a paginated CSV row sample |
 
 ## Tests
 

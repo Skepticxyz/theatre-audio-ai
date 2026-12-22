@@ -102,6 +102,23 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(result["sample_rate_hz"], 44100)
             self.assertGreater(result["duration_s"], 0)
 
+    def test_virtual_theater_dataset_summary(self):
+        response = self.client.get("/api/dataset/summary")
+        self.assertEqual(response.status_code, 200)
+        result = response.json()
+        self.assertEqual(result["rows"], 5000)
+        self.assertEqual(len(result["columns"]), 15)
+        self.assertEqual(set(result["categorical_distributions"]), {
+            "Emotion", "Gesture_Type", "Interaction"
+        })
+
+    def test_virtual_theater_dataset_rows(self):
+        response = self.client.get("/api/dataset/rows?offset=0&limit=5")
+        self.assertEqual(response.status_code, 200)
+        result = response.json()
+        self.assertEqual(result["total"], 5000)
+        self.assertEqual(len(result["rows"]), 5)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -63,6 +63,13 @@ input {
   background: #0a0c0e; padding: 12px; color: var(--accent-strong);
 }
 .protocol-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.dataset-empty, .dataset.empty { color: var(--muted); }
+.dataset-table-wrap { overflow-x: auto; }
+.dataset table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.dataset th, .dataset td { border-bottom: 1px solid var(--line); padding: 7px 8px; text-align: left; white-space: nowrap; }
+.dataset th { color: var(--accent-strong); }
+.distribution-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.distribution { border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
 .error { color: var(--danger); }
 @media (max-width: 760px) {
   .grid { grid-template-columns: 1fr; }

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import json
+import csv
 import re
 import sqlite3
 import wave
@@ -18,6 +19,7 @@ from theatre_ai import acoustics, msc, osc, synth
 
 ROOT = Path(__file__).resolve().parents[1]
 DB_PATH = ROOT / "theatre_sessions.db"
+THEATER_DATA_PATH = ROOT / "data" / "virtual_theater" / "virtual_theater_data.csv"
 
 app = FastAPI(title="Theatre Audio AI", version="0.1")
 app.mount("/static", StaticFiles(directory=ROOT / "app" / "static"), name="static")
@@ -274,3 +276,51 @@ def export_session(session_id: str) -> JSONResponse:
     if not row:
         raise HTTPException(404, "Session not found")
     return JSONResponse(json.loads(row["data"]), headers={"Content-Disposition": f'attachment; filename="{session_id}.json"'})
+
+
+def read_theater_rows() -> list[dict[str, str]]:
+    if not THEATER_DATA_PATH.exists():
+        raise HTTPException(404, "Virtual theater dataset not found")
+    with THEATER_DATA_PATH.open(newline="", encoding="utf-8-sig") as source:
+        return list(csv.DictReader(source))
+
+
+@app.get("/api/dataset/summary")
+def theater_dataset_summary() -> dict:
+    rows = read_theater_rows()
+    numeric = ["Head_X", "Head_Y", "Hand_L_X", "Hand_L_Y", "Hand_R_X",
+               "Hand_R_Y", "Eye_L_X", "Eye_L_Y", "Pitch", "Energy",
+               "Proximity", "Intensity"]
+    categorical = ["Emotion", "Gesture_Type", "Interaction"]
+    ranges = {}
+    for column in numeric:
+        values = [float(row[column]) for row in rows]
+        ranges[column] = {"min": round(min(values), 4), "max": round(max(values), 4)}
+    distributions = {}
+    for column in categorical:
+        counts: dict[str, int] = {}
+        for row in rows:
+            label = row[column]
+            counts[label] = counts.get(label, 0) + 1
+        distributions[column] = dict(sorted(counts.items()))
+    return {
+        "rows": len(rows),
+        "columns": list(rows[0].keys()),
+        "numeric_ranges": ranges,
+        "categorical_distributions": distributions,
+    }
+
+
+@app.get("/api/dataset/rows")
+def theater_dataset_rows(offset: int = 0, limit: int = 10) -> dict:
+    if offset < 0:
+        raise HTTPException(400, "offset must be non-negative")
+    if not 1 <= limit <= 100:
+        raise HTTPException(400, "limit must be between 1 and 100")
+    rows = read_theater_rows()
+    return {
+        "offset": offset,
+        "limit": limit,
+        "total": len(rows),
+        "rows": rows[offset:offset + limit],
+    }

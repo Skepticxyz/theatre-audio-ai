@@ -110,4 +110,36 @@ $("#export").addEventListener("click", () => {
   if (sessionId) window.location.href = `/api/session/${sessionId}/export`;
 });
 
+async function loadDataset() {
+  try {
+    const [summaryResponse, rowsResponse] = await Promise.all([
+      fetch("/api/dataset/summary"),
+      fetch("/api/dataset/rows?limit=5"),
+    ]);
+    const summary = await summaryResponse.json();
+    const sample = await rowsResponse.json();
+    const distributions = Object.entries(summary.categorical_distributions).map(([name, counts]) => `
+      <div class="distribution">
+        <strong>${escapeHtml(name)}</strong>
+        <p class="limitations">${Object.entries(counts).map(([label, count]) => `${escapeHtml(label)}: ${count}`).join("<br>")}</p>
+      </div>`).join("");
+    const columns = sample.rows.length ? Object.keys(sample.rows[0]) : [];
+    const table = `
+      <div class="dataset-table-wrap">
+        <table>
+          <thead><tr>${columns.map((column) => `<th>${escapeHtml(column)}</th>`).join("")}</tr></thead>
+          <tbody>${sample.rows.map((row) => `<tr>${columns.map((column) => `<td>${escapeHtml(row[column])}</td>`).join("")}</tr>`).join("")}</tbody>
+        </table>
+      </div>`;
+    $("#dataset").className = "dataset";
+    $("#dataset").innerHTML = `
+      <p><strong>${summary.rows.toLocaleString()}</strong> rows across <strong>${summary.columns.length}</strong> columns</p>
+      <div class="distribution-grid">${distributions}</div>
+      <div class="eyebrow">First five rows</div>${table}`;
+  } catch (error) {
+    $("#dataset").innerHTML = `<p class="error">Dataset summary unavailable.</p>`;
+  }
+}
+
 createSession();
+loadDataset();
