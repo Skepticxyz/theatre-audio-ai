@@ -60,6 +60,10 @@ Open `http://127.0.0.1:8000`.
 .venv/bin/python -m unittest tests/test_api.py
 ```
 
+The API suite also validates all five WAV recordings supplied in
+`tests/fixtures/wav/`. They are stereo 44.1 kHz fixtures used for upload and
+analysis regression testing.
+
 The training script remains optional and requires GPU-specific packages:
 
 ```bash

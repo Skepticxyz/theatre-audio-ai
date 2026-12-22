@@ -1,4 +1,6 @@
 import io
+import glob
+import os
 import sys
 import unittest
 import wave
@@ -84,6 +86,21 @@ class ApiTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["filename"], "silence.wav")
+
+    def test_attached_wav_fixture_set(self):
+        fixture_paths = sorted(glob.glob("tests/fixtures/wav/*.wav"))
+        self.assertEqual(len(fixture_paths), 5)
+        for path in fixture_paths:
+            with open(path, "rb") as wav_file:
+                response = self.client.post(
+                    "/api/acoustics/analyze",
+                    files={"file": (os.path.basename(path), wav_file, "audio/wav")},
+                )
+            self.assertEqual(response.status_code, 200, os.path.basename(path))
+            result = response.json()
+            self.assertEqual(result["channels"], 2)
+            self.assertEqual(result["sample_rate_hz"], 44100)
+            self.assertGreater(result["duration_s"], 0)
 
 
 if __name__ == "__main__":
