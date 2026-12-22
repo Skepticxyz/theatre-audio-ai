@@ -111,6 +111,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(set(result["categorical_distributions"]), {
             "Emotion", "Gesture_Type", "Interaction"
         })
+        self.assertIn("actor identity", result["modeling_warning"])
 
     def test_virtual_theater_dataset_rows(self):
         response = self.client.get("/api/dataset/rows?offset=0&limit=5")

@@ -308,6 +308,11 @@ def theater_dataset_summary() -> dict:
         "columns": list(rows[0].keys()),
         "numeric_ranges": ranges,
         "categorical_distributions": distributions,
+        "modeling_warning": (
+            "No actor identity column is present. Do not use random row splits "
+            "for actor/identity-generalization claims; join or supply actor IDs "
+            "and use actor-disjoint folds."
+        ),
     }
 
 

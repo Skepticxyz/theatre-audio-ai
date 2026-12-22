@@ -134,6 +134,7 @@ async function loadDataset() {
     $("#dataset").className = "dataset";
     $("#dataset").innerHTML = `
       <p><strong>${summary.rows.toLocaleString()}</strong> rows across <strong>${summary.columns.length}</strong> columns</p>
+      <p class="limitations">${escapeHtml(summary.modeling_warning)}</p>
       <div class="distribution-grid">${distributions}</div>
       <div class="eyebrow">First five rows</div>${table}`;
   } catch (error) {
