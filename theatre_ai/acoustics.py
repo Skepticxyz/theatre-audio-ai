@@ -16,7 +16,10 @@ def _band(ir, fs, fc):
 
 def rt60_schroeder(ir, fs, lo_db=-5, hi_db=-25):
     """T20-extrapolated RT60 from Schroeder backward integration."""
-    e = np.cumsum((ir ** 2)[::-1])[::-1]
+    energy = ir ** 2
+    if not np.any(energy):
+        return float("nan")
+    e = np.cumsum(energy[::-1])[::-1]
     edc = 10 * np.log10(e / e[0] + 1e-12)
     t = np.arange(len(ir)) / fs
     m = (edc <= lo_db) & (edc >= hi_db)

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Theatre Audio AI</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <p class="eyebrow">Local prototype</p>
+        <h1>Theatre Audio AI</h1>
+      </div>
+      <button id="new-session" class="secondary">New session</button>
+    </header>
+
+    <section class="status" id="status">
+      <span class="dot"></span>
+      <span id="status-text">Starting local session</span>
+    </section>
+
+    <section class="grid">
+      <article class="panel chat-panel">
+        <h2>Operator assistant</h2>
+        <div id="messages" class="messages">
+          <div class="message assistant">
+            <strong>Assistant</strong>
+            Try generating an OSC fader command, an MSC cue, or a feedback notch.
+          </div>
+        </div>
+        <form id="chat-form">
+          <input id="chat-input" aria-label="Message" autocomplete="off"
+            placeholder="Set channel 3 fader to 0.75">
+          <button type="submit">Send</button>
+        </form>
+      </article>
+
+      <article class="panel">
+        <h2>Acoustic analysis</h2>
+        <div class="actions">
+          <button id="synthetic" class="secondary">Load synthetic room</button>
+          <label class="upload secondary">
+            Upload WAV
+            <input id="wav" type="file" accept=".wav,audio/wav">
+          </label>
+        </div>
+        <div id="analysis" class="analysis empty">
+          <p>No analysis loaded.</p>
+        </div>
+      </article>
+
+      <article class="panel wide">
+        <h2>Protocol preview</h2>
+        <div id="protocol" class="protocol empty">
+          <p>Commands and exact byte frames will appear here.</p>
+        </div>
+        <button id="export" class="secondary">Export session JSON</button>
+      </article>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

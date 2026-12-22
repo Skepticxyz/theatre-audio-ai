@@ -1,0 +1,90 @@
+import io
+import sys
+import unittest
+import wave
+
+from fastapi.testclient import TestClient
+
+sys.path.insert(0, ".")
+from app.main import app
+
+
+class ApiTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.client = TestClient(app)
+
+    def test_session_lifecycle(self):
+        created = self.client.post("/api/session", json={"title": "Test"})
+        self.assertEqual(created.status_code, 200)
+        session_id = created.json()["id"]
+        loaded = self.client.get(f"/api/session/{session_id}")
+        self.assertEqual(loaded.status_code, 200)
+        self.assertEqual(loaded.json()["title"], "Test")
+
+    def test_osc_validation_and_hex(self):
+        response = self.client.post(
+            "/api/osc/encode",
+            json={"address": "/ch/03/mix/fader", "args": [0.75]},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("3f 40 00 00", response.json()["hex"])
+
+    def test_osc_rejects_unknown_address(self):
+        response = self.client.post(
+            "/api/osc/encode",
+            json={"address": "/ch/99/mix/fader", "args": [0.75]},
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_msc_build(self):
+        response = self.client.post(
+            "/api/msc/build",
+            json={"command": "GO", "device_id": 1, "cue": "12.5"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["hex"].startswith("f0"))
+
+    def test_eq_guardrails(self):
+        response = self.client.post(
+            "/api/equalization/notch",
+            json={"cuts": [{"freq_hz": 1000, "gain_db": -25, "q": 1}]},
+        )
+        self.assertEqual(response.status_code, 200)
+        cut = response.json()["cuts"][0]
+        self.assertGreaterEqual(cut["gain_db"], -9)
+        self.assertGreaterEqual(cut["q"], 4)
+
+    def test_chat_actions(self):
+        created = self.client.post("/api/session", json={"title": "Chat"})
+        session_id = created.json()["id"]
+        osc_response = self.client.post(
+            "/api/chat",
+            json={"session_id": session_id, "message": "Set channel 3 fader to 0.75"},
+        )
+        self.assertEqual(osc_response.status_code, 200)
+        self.assertIn("hex", osc_response.json())
+
+    def test_synthetic_scenario(self):
+        response = self.client.post("/api/synthetic/scenario?rt60=1.2&seed=1")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("ring_hz", response.json())
+
+    def test_wav_analysis(self):
+        buffer = io.BytesIO()
+        with wave.open(buffer, "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(48000)
+            wav.writeframes(b"\x00\x00" * 4800)
+        buffer.seek(0)
+        response = self.client.post(
+            "/api/acoustics/analyze",
+            files={"file": ("silence.wav", buffer.getvalue(), "audio/wav")},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["filename"], "silence.wav")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
