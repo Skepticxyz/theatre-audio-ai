@@ -15,6 +15,9 @@ class T(unittest.TestCase):
                          "2f6f7363696c6c61746f722f342f6672657175656e637900" "2c660000" "43dc0000")
     def test_osc_rejects_bad(self):
         with self.assertRaises(ValueError): osc.encode("no_slash", 1)
+        for address in ("//ch/mix/fader", "/ch//mix/fader", "/ch/mix/fader/", "/ch/mix/fader#", "/ch/mix fad er"):
+            with self.subTest(address=address):
+                with self.assertRaises(ValueError): osc.encode(address, 0.75)
         with self.assertRaises(ValueError): osc.validate_against("/x", [], {})
         with self.assertRaises(ValueError): osc.validate_against("/f", [2.0], {"/f": [(float, 0.0, 1.0)]})
     def test_msc(self):
