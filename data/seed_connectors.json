@@ -1,0 +1,8 @@
+[
+  {"connector": "XLR3", "device": "balanced audio (AES14/IEC 61938 convention)",
+   "pins": [{"pin": 1, "signal": "shield/ground"}, {"pin": 2, "signal": "audio hot (+)"}, {"pin": 3, "signal": "audio cold (-)"}],
+   "source_doc": "SEED: general convention, needs manufacturer-manual citation", "verified_by": null},
+  {"connector": "speakON NL4", "device": "2-way loudspeaker connection",
+   "pins": [{"pin": 1, "signal": "1+"}, {"pin": 2, "signal": "1-"}, {"pin": 3, "signal": "2+"}, {"pin": 4, "signal": "2-"}],
+   "source_doc": "SEED: general convention, needs Neutrik datasheet citation", "verified_by": null}
+]

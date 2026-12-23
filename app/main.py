@@ -1,0 +1,331 @@
+from __future__ import annotations
+
+import io
+import json
+import csv
+import re
+import sqlite3
+import wave
+from pathlib import Path
+from typing import Any, Optional
+
+import numpy as np
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from theatre_ai import acoustics, msc, osc, synth
+
+ROOT = Path(__file__).resolve().parents[1]
+DB_PATH = ROOT / "theatre_sessions.db"
+THEATER_DATA_PATH = ROOT / "data" / "virtual_theater" / "virtual_theater_data.csv"
+
+app = FastAPI(title="Theatre Audio AI", version="0.1")
+app.mount("/static", StaticFiles(directory=ROOT / "app" / "static"), name="static")
+
+
+def db() -> sqlite3.Connection:
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, title TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP, data TEXT NOT NULL)"
+    )
+    return conn
+
+
+OSC_SPEC = {
+    f"/ch/{channel:02d}/mix/fader": [(float, 0.0, 1.0)]
+    for channel in range(1, 49)
+}
+
+
+class SessionCreate(BaseModel):
+    title: str = "New theatre session"
+
+
+class OSCRequest(BaseModel):
+    address: str
+    args: list[Any]
+
+
+class MSCRequest(BaseModel):
+    command: str
+    device_id: int = Field(default=0x7F, ge=0, le=127)
+    command_format: int = Field(default=0x7F, ge=0, le=127)
+    cue: Optional[str] = None
+    cue_list: Optional[str] = None
+
+
+class NotchRequest(BaseModel):
+    cuts: list[dict[str, Any]]
+
+
+class ChatRequest(BaseModel):
+    session_id: str
+    message: str
+
+
+@app.get("/", response_class=HTMLResponse)
+def index() -> HTMLResponse:
+    return HTMLResponse((ROOT / "app" / "static" / "index.html").read_text())
+
+
+@app.post("/api/session")
+def create_session(payload: SessionCreate) -> dict:
+    import secrets
+
+    session_id = secrets.token_urlsafe(10)
+    conn = db()
+    conn.execute(
+        "INSERT INTO sessions(id,title,data) VALUES(?,?,?)",
+        (session_id, payload.title, json.dumps({"title": payload.title, "messages": [], "artifacts": []})),
+    )
+    conn.commit()
+    conn.close()
+    return {"id": session_id, "title": payload.title}
+
+
+@app.get("/api/session/{session_id}")
+def get_session(session_id: str) -> dict:
+    conn = db()
+    row = conn.execute("SELECT data FROM sessions WHERE id=?", (session_id,)).fetchone()
+    conn.close()
+    if not row:
+        raise HTTPException(404, "Session not found")
+    return json.loads(row["data"])
+
+
+@app.post("/api/osc/encode")
+def encode_osc(payload: OSCRequest) -> dict:
+    try:
+        osc.validate_against(payload.address, payload.args, OSC_SPEC)
+        frame = osc.encode(payload.address, *payload.args)
+        address, decoded = osc.decode(frame)
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(400, str(exc))
+    return {"address": address, "args": decoded, "hex": frame.hex(" "), "bytes": len(frame)}
+
+
+@app.post("/api/osc/decode")
+def decode_osc(payload: dict[str, str]) -> dict:
+    try:
+        raw = bytes.fromhex(payload["hex"].replace(" ", ""))
+        address, args = osc.decode(raw)
+    except (KeyError, ValueError) as exc:
+        raise HTTPException(400, f"Invalid OSC frame: {exc}")
+    return {"address": address, "args": args}
+
+
+@app.post("/api/msc/build")
+def build_msc(payload: MSCRequest) -> dict:
+    try:
+        frame = msc.build(
+            payload.command,
+            device_id=payload.device_id,
+            command_format=payload.command_format,
+            cue=payload.cue,
+            cue_list=payload.cue_list,
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    return {"hex": frame.hex(" "), "bytes": len(frame), "command": payload.command}
+
+
+@app.post("/api/equalization/notch")
+def build_notches(payload: NotchRequest) -> dict:
+    try:
+        result = acoustics.clamp_eq_proposal(payload.cuts)
+    except (KeyError, TypeError) as exc:
+        raise HTTPException(400, f"Invalid EQ proposal: {exc}")
+    biquads = [
+        {
+            "freq_hz": cut["freq_hz"],
+            "q": cut["q"],
+            "gain_db": cut["gain_db"],
+            "coefficients": [
+                float(v)
+                for v in acoustics.notch_biquad(
+                    cut["freq_hz"], cut["q"], cut["gain_db"], 48000
+                )[0]
+            ],
+        }
+        for cut in result
+    ]
+    return {"cuts": result, "biquads": biquads}
+
+
+@app.post("/api/acoustics/analyze")
+async def analyze_audio(file: UploadFile = File(...), rt60_hint: float = 1.2) -> dict:
+    if not file.filename.lower().endswith(".wav"):
+        raise HTTPException(400, "Upload a .wav file")
+    data = await file.read()
+    if len(data) > 50 * 1024 * 1024:
+        raise HTTPException(400, "WAV exceeds 50 MB")
+    try:
+        with wave.open(io.BytesIO(data), "rb") as wav:
+            channels = wav.getnchannels()
+            sample_width = wav.getsampwidth()
+            fs = wav.getframerate()
+            frames = wav.readframes(wav.getnframes())
+        if sample_width not in (2, 4):
+            raise ValueError("Only 16-bit or 32-bit WAV samples are supported")
+        dtype = np.int16 if sample_width == 2 else np.int32
+        arr = np.frombuffer(frames, dtype=dtype).astype(np.float64)
+        arr /= float(np.iinfo(dtype).max)
+        if channels > 1:
+            arr = arr.reshape(-1, channels).mean(axis=1)
+    except (wave.Error, EOFError, ValueError) as exc:
+        raise HTTPException(400, f"Invalid WAV: {exc}")
+
+    rt60 = float(acoustics.rt60_schroeder(arr, fs))
+    gbf_db, ring_hz = acoustics.gain_before_feedback(arr, fs)
+    sti = float(acoustics.sti(arr, fs))
+    return {
+        "filename": file.filename,
+        "sample_rate_hz": fs,
+        "channels": channels,
+        "duration_s": round(len(arr) / fs, 3),
+        "rt60_s": None if not np.isfinite(rt60) else round(rt60, 3),
+        "sti_estimate": round(sti, 3),
+        "gain_before_feedback_db": round(gbf_db, 2),
+        "ring_hz": round(ring_hz, 1),
+        "limitations": [
+            "Synthetic or measured IR data determines the quality of this estimate.",
+            "STI is a simplified noise-free estimate and requires calibrated validation.",
+            "Gain-before-feedback is magnitude-only and ignores phase.",
+        ],
+    }
+
+
+@app.post("/api/synthetic/scenario")
+def synthetic_scenario(rt60: float = 1.2, seed: int = 1) -> dict:
+    if not 0.2 <= rt60 <= 10:
+        raise HTTPException(400, "rt60 must be between 0.2 and 10 seconds")
+    rng = np.random.default_rng(seed)
+    ir, fs = synth.synth_ir(rt60=rt60, rng=rng)
+    result = {
+        "rt60_s": round(float(acoustics.rt60_schroeder(ir, fs)), 3),
+        "sti_estimate": round(acoustics.sti(ir, fs), 3),
+        "gain_before_feedback_db": round(acoustics.gain_before_feedback(ir, fs)[0], 2),
+        "ring_hz": round(acoustics.gain_before_feedback(ir, fs)[1], 1),
+        "limitations": [
+            "This is synthetic decay data, not a measured room response.",
+            "STI is simplified and must not be used as a calibrated public-address result.",
+        ],
+    }
+    return result
+
+
+def chat_action(message: str) -> dict:
+    text = message.strip()
+    osc_match = re.search(r"channel\s+(\d+).*?fader.*?(?:to\s+)?([0-9]*\.?[0-9]+)", text, re.I)
+    if osc_match:
+        channel = int(osc_match.group(1))
+        level = float(osc_match.group(2))
+        address = f"/ch/{channel:02d}/mix/fader"
+        try:
+            return encode_osc(OSCRequest(address=address, args=[level]))
+        except HTTPException as exc:
+            return {"error": exc.detail}
+
+    msc_match = re.search(r"(?:go|fire)\s+(?:cue\s+)?([0-9]+(?:\.[0-9]+)?).*(?:device\s+)?(\d+)?", text, re.I)
+    if msc_match:
+        cue = msc_match.group(1)
+        device = int(msc_match.group(2) or 127)
+        if device > 127:
+            return {"error": "MSC device ID must be between 0 and 127"}
+        return build_msc(MSCRequest(command="GO", device_id=device, cue=cue))
+
+    if re.search(r"notch|feedback|eq", text, re.I):
+        numbers = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", text)]
+        if len(numbers) >= 3:
+            cuts = [{"freq_hz": numbers[0], "gain_db": numbers[1], "q": numbers[2]}]
+            return build_notches(NotchRequest(cuts=cuts))
+        return {
+            "message": "Provide a notch as: frequency, gain dB, and Q (for example 1000 Hz, -9 dB, Q 8)."
+        }
+
+    return {
+        "message": "Try: \"Set channel 3 fader to 0.75\", \"Fire cue 12.5 on MSC device 1\", or \"Add notch 1000 Hz -9 dB Q 8\"."
+    }
+
+
+@app.post("/api/chat")
+def chat(payload: ChatRequest) -> dict:
+    conn = db()
+    row = conn.execute("SELECT data FROM sessions WHERE id=?", (payload.session_id,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(404, "Session not found")
+    state = json.loads(row["data"])
+    action = chat_action(payload.message)
+    state["messages"].append({"role": "user", "content": payload.message})
+    state["messages"].append({"role": "assistant", "content": action})
+    conn.execute("UPDATE sessions SET data=? WHERE id=?", (json.dumps(state), payload.session_id))
+    conn.commit()
+    conn.close()
+    return action
+
+
+@app.get("/api/session/{session_id}/export")
+def export_session(session_id: str) -> JSONResponse:
+    conn = db()
+    row = conn.execute("SELECT data FROM sessions WHERE id=?", (session_id,)).fetchone()
+    conn.close()
+    if not row:
+        raise HTTPException(404, "Session not found")
+    return JSONResponse(json.loads(row["data"]), headers={"Content-Disposition": f'attachment; filename="{session_id}.json"'})
+
+
+def read_theater_rows() -> list[dict[str, str]]:
+    if not THEATER_DATA_PATH.exists():
+        raise HTTPException(404, "Virtual theater dataset not found")
+    with THEATER_DATA_PATH.open(newline="", encoding="utf-8-sig") as source:
+        return list(csv.DictReader(source))
+
+
+@app.get("/api/dataset/summary")
+def theater_dataset_summary() -> dict:
+    rows = read_theater_rows()
+    numeric = ["Head_X", "Head_Y", "Hand_L_X", "Hand_L_Y", "Hand_R_X",
+               "Hand_R_Y", "Eye_L_X", "Eye_L_Y", "Pitch", "Energy",
+               "Proximity", "Intensity"]
+    categorical = ["Emotion", "Gesture_Type", "Interaction"]
+    ranges = {}
+    for column in numeric:
+        values = [float(row[column]) for row in rows]
+        ranges[column] = {"min": round(min(values), 4), "max": round(max(values), 4)}
+    distributions = {}
+    for column in categorical:
+        counts: dict[str, int] = {}
+        for row in rows:
+            label = row[column]
+            counts[label] = counts.get(label, 0) + 1
+        distributions[column] = dict(sorted(counts.items()))
+    return {
+        "rows": len(rows),
+        "columns": list(rows[0].keys()),
+        "numeric_ranges": ranges,
+        "categorical_distributions": distributions,
+        "modeling_warning": (
+            "No actor identity column is present. Do not use random row splits "
+            "for actor/identity-generalization claims; join or supply actor IDs "
+            "and use actor-disjoint folds."
+        ),
+    }
+
+
+@app.get("/api/dataset/rows")
+def theater_dataset_rows(offset: int = 0, limit: int = 10) -> dict:
+    if offset < 0:
+        raise HTTPException(400, "offset must be non-negative")
+    if not 1 <= limit <= 100:
+        raise HTTPException(400, "limit must be between 1 and 100")
+    rows = read_theater_rows()
+    return {
+        "offset": offset,
+        "limit": limit,
+        "total": len(rows),
+        "rows": rows[offset:offset + limit],
+    }
