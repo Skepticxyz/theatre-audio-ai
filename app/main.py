@@ -52,9 +52,11 @@ def token_hash(token: str) -> str:
 def verify_session_token(conn: sqlite3.Connection, session_id: str, token: str) -> sqlite3.Row:
     row = conn.execute("SELECT data, token_hash FROM sessions WHERE id=?", (session_id,)).fetchone()
     if not row:
+        conn.close()
         raise HTTPException(404, "Session not found")
     stored = row["token_hash"]
     if not token or not stored or not hmac.compare_digest(stored, token_hash(token)):
+        conn.close()
         raise HTTPException(403, "Session token is missing or invalid")
     return row
 
