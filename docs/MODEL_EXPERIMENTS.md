@@ -1,0 +1,67 @@
+# Model Experiments and Benchmark Protocol
+
+## Purpose
+
+Every training, fine-tuning, inference, or evaluation run must be reproducible and traceable to an immutable code revision, model checkpoint, dataset version, and hardware/software environment.
+
+## Required run metadata
+
+- Experiment ID and UTC start/end timestamps.
+- Git commit SHA and branch.
+- Model family, exact repository/checkpoint ID, checkpoint revision, license, quantization, adapter revision, and runtime.
+- Dataset name/version, source, license, rights status, preprocessing version, and split manifest.
+- Task definition, class map / label schema, thresholds, and evaluation script revision.
+- Hardware: CPU, GPU, VRAM/unified memory, system RAM, OS, driver, runtime and dependency versions.
+- Configuration: seed, batch size, sample rate, window/hop size, precision, concurrency, warm-up count, and measured repetitions.
+- Raw artifact locations and hashes. Do not store private audio or secrets in Git.
+
+## Required benchmark metrics
+
+| Metric | Unit | Notes |
+|---|---:|---|
+| End-to-end latency | ms | Report p50, p95, and p99 where possible; include warm/cold distinction |
+| Throughput | samples/sec or audio-seconds/sec | State unit and concurrency |
+| Peak memory | MB | Distinguish RAM from GPU/VRAM/unified memory |
+| False alarms | events/hour | Report test duration and event definition |
+| Misses | count and rate | Include denominator / number of ground-truth events |
+| Precision / recall / F1 | score | Include class-wise and macro values for imbalanced tasks |
+| Calibration | ECE / Brier or documented alternative | Record calibration set and method |
+| Open-set rejection | rate and threshold | Needed when unknown sounds must not be forced into known classes |
+| Failure / timeout rate | % | Include number of attempted examples |
+
+## Evaluation rules
+
+- Split by show, venue, session, performer/actor, and/or recording device where relevant. Never rely on random clip splits when related clips can leak across partitions.
+- Keep train, validation, and test manifests immutable and versioned.
+- Tune thresholds and calibration only on validation data. Evaluate once on the held-out test set.
+- Report class imbalance, missing labels, rights status, and known domain gaps.
+- Include a deterministic baseline before comparing learned models.
+- Run the same evaluation protocol on the M4 MacBook Pro (16 GB unified memory) and Windows Ryzen 5 2600 / 16 GB DDR4 / GTX 1660 (6 GB) where runtime compatibility allows.
+- Record unavailable metrics as null with a reason. Never fabricate or estimate benchmark values.
+- A successful training process is not evidence of useful model performance. Compare against baseline and report confidence / limitations.
+
+## Run status vocabulary
+
+- planned: specification exists; no run started.
+- running: process started and metadata captured.
+- completed: process ended and artifacts plus required measurements were validated.
+- failed: process failed; preserve logs and failure reason.
+- cancelled: intentionally stopped; preserve partial metadata.
+
+## Repository artifact layout
+
+    experiments/
+      README.md
+      benchmark-results.csv
+      runs/<experiment-id>/
+        run.json
+        metrics.json
+        environment.json
+        notes.md
+        artifacts.sha256
+
+Commit metadata and small reports. Store large checkpoints, raw recordings, and restricted artifacts in an approved storage location; reference them by URI and checksum without committing their contents.
+
+## Current baseline state
+
+No verified theatre-domain benchmark scores are registered in this repository yet. The optional scripts/train_lora.py exists, and the user reports a prior training run on the Acer computer. That computer is currently unavailable, so the exact run configuration, model/checkpoint identity, logs, artifacts, and measurements have not yet been recovered. Preserve the reported prior work; do not mark it as nonexistent, recreate it, or invent a run record. Register it when the local artifacts can be inspected. A completed training process alone does not establish model quality. Do not enter benchmark results until the exact metadata and measurements are available.
