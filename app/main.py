@@ -63,7 +63,7 @@ class NotchRequest(BaseModel):
 
 class ChatRequest(BaseModel):
     session_id: str
-    message: str
+    message: str = Field(max_length=2048)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -218,6 +218,8 @@ def synthetic_scenario(rt60: float = 1.2, seed: int = 1) -> dict:
 
 
 def chat_action(message: str) -> dict:
+    if len(message) > 2048:
+        return {"error": "Message must be 2048 characters or fewer."}
     text = message.strip()
     channel_match = re.search(r"\bchannel\s+([0-9]+)\b", text, re.I)
     if channel_match:
@@ -227,14 +229,20 @@ def chat_action(message: str) -> dict:
             if level_text.lower().startswith("to"):
                 level_text = level_text[2:].strip()
             level_chars = []
+            decimal_seen = False
             for char in level_text:
-                if char.isdigit() or char == ".":
+                if char.isdigit():
+                    level_chars.append(char)
+                elif char == ".":
+                    if decimal_seen:
+                        return {"error": "Fader value must be a valid decimal number."}
+                    decimal_seen = True
                     level_chars.append(char)
                 elif level_chars:
                     break
                 else:
                     continue
-            if level_chars:
+            if level_chars and any(char.isdigit() for char in level_chars):
                 channel = int(channel_match.group(1))
                 level = float("".join(level_chars))
                 address = f"/ch/{channel:02d}/mix/fader"
