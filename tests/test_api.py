@@ -7,6 +7,7 @@ import wave
 
 from fastapi.testclient import TestClient
 
+os.environ.setdefault("THEATRE_AUDIO_API_TOKEN", "test-api-token")
 sys.path.insert(0, ".")
 from app.main import app
 
@@ -14,13 +15,23 @@ from app.main import app
 class ApiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.client = TestClient(app)
+        cls.client = TestClient(app, headers={"Authorization": "Bearer test-api-token"})
+        cls.session_tokens = {}
+
+    def create_session(self, title):
+        response = self.client.post("/api/session", json={"title": title})
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.session_tokens[data["id"]] = data["session_token"]
+        return data["id"]
+
+    def session_headers(self, session_id):
+        return {"X-Session-Token": self.session_tokens[session_id]}
+
 
     def test_session_lifecycle(self):
-        created = self.client.post("/api/session", json={"title": "Test"})
-        self.assertEqual(created.status_code, 200)
-        session_id = created.json()["id"]
-        loaded = self.client.get(f"/api/session/{session_id}")
+        session_id = self.create_session("Test")
+        loaded = self.client.get(f"/api/session/{session_id}", headers=self.session_headers(session_id))
         self.assertEqual(loaded.status_code, 200)
         self.assertEqual(loaded.json()["title"], "Test")
 
@@ -58,11 +69,11 @@ class ApiTests(unittest.TestCase):
         self.assertGreaterEqual(cut["q"], 4)
 
     def test_chat_actions(self):
-        created = self.client.post("/api/session", json={"title": "Chat"})
-        session_id = created.json()["id"]
+        session_id = self.create_session("Chat")
         osc_response = self.client.post(
             "/api/chat",
             json={"session_id": session_id, "message": "Set channel 3 fader to 0.75"},
+            headers=self.session_headers(session_id),
         )
         self.assertEqual(osc_response.status_code, 200)
         self.assertIn("hex", osc_response.json())
@@ -71,7 +82,8 @@ class ApiTests(unittest.TestCase):
         created = self.client.post("/api/session", json={"title": "Chat"})
         response = self.client.post(
             "/api/chat",
-            json={"session_id": created.json()["id"], "message": "x" * 2049},
+            json={"session_id": session_id, "message": "x" * 2049},
+            headers=self.session_headers(session_id),
         )
         self.assertEqual(response.status_code, 422)
 
@@ -79,7 +91,8 @@ class ApiTests(unittest.TestCase):
         created = self.client.post("/api/session", json={"title": "Chat"})
         response = self.client.post(
             "/api/chat",
-            json={"session_id": created.json()["id"], "message": "Set channel 3 fader to 0.7.5"},
+            json={"session_id": session_id, "message": "Set channel 3 fader to 0.7.5"},
+            headers=self.session_headers(session_id),
         )
         self.assertEqual(response.status_code, 200)
         self.assertIn("error", response.json())
@@ -173,6 +186,21 @@ class ApiTests(unittest.TestCase):
             json={"cuts": [{"freq_hz": 1000, "gain_db": 3, "q": 8}]},
         )
         self.assertEqual(boost.status_code, 422)
+
+
+    def test_api_rejects_missing_bearer_token(self):
+        response = self.client.get("/api/dataset/summary", headers={})
+        self.assertEqual(response.status_code, 401)
+
+    def test_session_rejects_missing_or_wrong_session_token(self):
+        session_id = self.create_session("Private")
+        missing = self.client.get(f"/api/session/{session_id}", headers={"Authorization": "Bearer test-api-token"})
+        wrong = self.client.get(
+            f"/api/session/{session_id}",
+            headers={"Authorization": "Bearer test-api-token", "X-Session-Token": "wrong"},
+        )
+        self.assertEqual(missing.status_code, 403)
+        self.assertEqual(wrong.status_code, 403)
 
 
 if __name__ == "__main__":
