@@ -50,7 +50,7 @@ def main():
     try:
         device=choose_device(torch,a.device)
         precision=a.precision
-        if precision=="auto": precision="bf16" if device=="cuda" and torch.cuda.is_bf16_supported() else ("fp16" if device=="cuda" else "fp32")
+        if precision=="auto": precision="bf16" if device=="cuda" and getattr(torch.cuda,"is_bf16_supported",lambda:False)() else ("fp16" if device=="cuda" else "fp32")
         if precision in ("fp16","bf16") and device!="cuda": raise RuntimeError(f"{precision} is only enabled for CUDA; use auto or fp32 on {device}")
         if out.exists(): raise FileExistsError(f"refusing to overwrite existing output directory: {out}")
         out.mkdir(parents=True,exist_ok=False)
@@ -74,10 +74,13 @@ def main():
              "dataset_text_field":"text","report_to":[],"seed":a.seed}
         cfg_sig=inspect.signature(SFTConfig.__init__).parameters
         if "use_cpu" in cfg_sig: cfg["use_cpu"]=device=="cpu"
+        if "max_length" not in cfg_sig and "max_seq_length" in cfg_sig: cfg["max_seq_length"]=cfg.pop("max_length")
         config=SFTConfig(**{k:v for k,v in cfg.items() if k in cfg_sig})
+        trainer_sig=inspect.signature(SFTTrainer.__init__).parameters
         kwargs={"model":a.base,"args":config,"train_dataset":ds["train"],"eval_dataset":ds["test"],"peft_config":lora}
-        if "dataset_text_field" in inspect.signature(SFTTrainer.__init__).parameters: kwargs["dataset_text_field"]="text"
-        trainer=SFTTrainer(**kwargs)
+        if "dataset_text_field" in trainer_sig: kwargs["dataset_text_field"]="text"
+        elif "dataset_text_field" not in cfg_sig: raise RuntimeError("Installed TRL exposes no dataset_text_field setting")
+        if "max_length" not in cfg_sig and "max_seq_length" in trainer_sig: kwargs["max_seq_length"]=a.max_length
         hardware={"cpu":platform.processor() or platform.machine(),"cpu_logical_cores":os.cpu_count(),
                   "system_ram_total_mb":total_memory_mb(),"gpu":None,"gpu_memory_total_mb":None,"device":device,"os":platform.platform()}
         if device=="cuda":
@@ -95,11 +98,14 @@ def main():
               "checkpoint_policy":"preserve checkpoints and logs; never overwrite existing outputs"}
         runfile=out/"run.json"; runfile.write_text(json.dumps(meta,indent=2,sort_keys=True)+"\n",encoding="utf-8")
         started=time.perf_counter()
+        trainer=None
         try:
+            trainer=SFTTrainer(**kwargs)
             trainer.train(); trainer.save_model(str(out/"final-adapter"))
             meta["status"]="completed"; meta["trainer_log_history"]=trainer.state.log_history
         except Exception as exc:
             meta["status"]="failed"; meta["failure"]={"type":type(exc).__name__,"message":str(exc),"traceback":traceback.format_exc()}
+            if trainer is not None: meta["trainer_log_history"]=trainer.state.log_history
             raise
         finally:
             meta["ended_at_utc"]=utc_now(); meta["elapsed_seconds"]=round(time.perf_counter()-started,3)
