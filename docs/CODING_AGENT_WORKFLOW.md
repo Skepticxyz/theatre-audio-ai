@@ -47,6 +47,8 @@ The benchmark runner does not download, load, or execute a model. It does not cr
 - The Supabase baseline migration in PR #4 is already applied to the existing project. Do not reapply it there.
 - Coordinate PR #4 before PR #3's README links are merged, then update/rebase the benchmark branch against the new main to remove broken cross-PR references and resolve README overlap.
 
+- Issue #5: https://github.com/Skepticxyz/theatre-audio-ai/issues/5 — least-privilege server-side Supabase adapter. Preview-only, read-only first; blocked on review of Vercel credential variables flagged `readable-secret`. Do not use broad service-role/secret keys or change Production.
+
 ## Review gates
 
 - No paid APIs or cloud GPU dependency.
