@@ -109,8 +109,8 @@ async def require_api_token(request, call_next):
         expected = os.environ.get("THEATRE_AUDIO_API_TOKEN", "")
         supplied = request.headers.get("authorization", "")
         bearer = supplied[7:] if supplied.lower().startswith("bearer ") else ""
-        if not expected:
-            return JSONResponse({"detail": "Server API authentication is not configured"}, status_code=503)
+        if len(expected) < 32:
+            return JSONResponse({"detail": "Server API authentication requires a token of at least 32 characters"}, status_code=503)
         if not bearer or not hmac.compare_digest(expected, bearer):
             return JSONResponse({"detail": "Invalid or missing API bearer token"}, status_code=401)
     return await call_next(request)
