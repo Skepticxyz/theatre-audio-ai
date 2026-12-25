@@ -189,7 +189,7 @@ class ApiTests(unittest.TestCase):
 
 
     def test_api_rejects_missing_bearer_token(self):
-        response = self.client.get("/api/dataset/summary", headers={})
+        response = self.client.get("/api/dataset/summary", headers={"Authorization": ""})
         self.assertEqual(response.status_code, 401)
 
     def test_session_rejects_missing_or_wrong_session_token(self):
