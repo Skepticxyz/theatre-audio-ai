@@ -1,6 +1,6 @@
 # Theatre Audio AI — Project Registry
 
-Last verified: 2026-12-24
+Last verified: 2026-12-25
 
 ## Canonical project identity
 
