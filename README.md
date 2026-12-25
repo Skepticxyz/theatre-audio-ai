@@ -80,6 +80,7 @@ The training script remains optional and requires GPU-specific packages:
 - [Integration registry](docs/INTEGRATIONS.md) — connector responsibilities, verified status, and credential rules.
 - [Model experiment protocol](docs/MODEL_EXPERIMENTS.md) — reproducible training and evaluation requirements.
 - [Research synthesis](docs/RESEARCH_SYNTHESIS.md) — cited model, dataset and task-specific research findings.
+- [Offline benchmark runner](docs/BENCHMARK_RUNNER.md) — evaluate recorded predictions and produce JSON/CSV run results.
 - [Experiment tracker](experiments/README.md) — run metadata template and benchmark-results index.
 - [Coding Agent handoff](docs/CODING_AGENT_WORKFLOW.md) — repository-aware issue, branch, and PR workflow.
 - [Supabase migrations](supabase/migrations/) — version-controlled database schema history.
