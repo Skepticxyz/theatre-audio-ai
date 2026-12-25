@@ -23,7 +23,7 @@ Coding Agent planning does not itself fetch repository contents, create branches
 - Scope: offline evaluation of prediction JSONL produced by a separately configured inference adapter.
 - Implementation: `theatre_ai/benchmark.py`, `scripts/benchmark.py`, `tests/test_benchmark.py`, and `docs/BENCHMARK_RUNNER.md`.
 - CI: workflow run [51707816420](https://github.com/Skepticxyz/theatre-audio-ai/actions/runs/51707816420) completed successfully for the initial implementation and ran benchmark, core regression, and API test suites.
-- Current state: PR #3 remains open and unmerged. A follow-up validation change rejects non-error prediction records with null labels and adds regression coverage; its new CI run must be checked before merge.
+- Current state: PR #3 remains open and unmerged. A follow-up validation change rejects non-error prediction records with null labels and adds regression coverage; the follow-up push and pull-request CI runs 51717026199 and 51717031261 both completed successfully.
 
 ## Explicit scope boundary
 
