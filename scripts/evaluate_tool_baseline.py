@@ -30,6 +30,14 @@ SPLIT_RATIOS = {"train": 0.70, "validation": 0.15, "test": 0.15}
 SUPPORTED_TOOLS = {"osc_encode", "msc_build", "clamp_eq_proposal"}
 
 
+def system_memory_mb() -> int | None:
+    """Return total physical RAM when the host exposes it."""
+    try:
+        return int(os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / (1024 * 1024))
+    except (AttributeError, OSError, ValueError):
+        return None
+
+
 def git_blob_sha1(data: bytes) -> str:
     header = f"blob {len(data)}\0".encode("ascii")
     return hashlib.sha1(header + data).hexdigest()
@@ -271,7 +279,7 @@ def main() -> int:
                 "hardware_id": os.environ.get("RUNNER_NAME", "local-runner"),
                 "cpu": platform.processor() or platform.machine(),
                 "gpu": "none",
-                "memory_total_mb": None,
+                "memory_total_mb": system_memory_mb(),
                 "os": platform.platform(),
             },
             "git_commit": commit,
