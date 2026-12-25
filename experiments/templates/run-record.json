@@ -1,0 +1,14 @@
+{
+  "experiment_id": "replace-with-unique-id",
+  "status": "planned",
+  "timestamps": {"started_at_utc": null, "completed_at_utc": null},
+  "source": {"repository": "Skepticxyz/theatre-audio-ai", "branch": null, "git_commit": null, "benchmark_script_revision": null},
+  "model": {"model_id": null, "checkpoint_revision": null, "license": null, "quantization": null, "runtime": null, "adapter_revision": null},
+  "dataset": {"dataset_id": null, "version": null, "source_url": null, "license": null, "rights_status": "unverified", "split_manifest": null, "preprocessing_revision": null},
+  "task": {"name": null, "label_schema": null, "thresholds": {}, "random_seed": null},
+  "environment": {"hardware_id": null, "cpu": null, "gpu": null, "memory_total_mb": null, "os": null, "driver": null, "python": null, "framework_versions": {}},
+  "configuration": {"sample_rate_hz": null, "window_ms": null, "hop_ms": null, "batch_size": null, "precision": null, "warmup_runs": null, "measured_runs": null, "concurrency": null},
+  "metrics": {"latency_p50_ms": null, "latency_p95_ms": null, "latency_p99_ms": null, "throughput_per_second": null, "peak_ram_mb": null, "peak_vram_mb": null, "false_alarms_per_hour": null, "misses": null, "ground_truth_events": null, "precision": null, "recall": null, "macro_f1": null, "ece": null, "failure_rate": null},
+  "artifacts": {"uri": null, "sha256": null, "log_uri": null},
+  "notes": "Do not mark completed until required measurements and artifact checksums are validated."
+}
