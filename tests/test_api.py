@@ -7,7 +7,7 @@ import wave
 
 from fastapi.testclient import TestClient
 
-os.environ.setdefault("THEATRE_AUDIO_API_TOKEN", "test-api-token-for-unit-tests-only-1234567890")
+os.environ["THEATRE_AUDIO_API_TOKEN"] = "test-api-token-for-unit-tests-only-1234567890"
 sys.path.insert(0, ".")
 from app.main import app
 
