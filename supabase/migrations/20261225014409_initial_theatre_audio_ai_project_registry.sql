@@ -17,7 +17,7 @@ create table public.projects (
 );
 create table public.workstreams (
   id uuid primary key default gen_random_uuid(),
-  project_id uuid not null references public.projects(id),
+  project_id uuid not null references public.projects(id) on delete cascade,
   slug text not null,
   name text not null,
   status text not null default 'planned' check (status in ('planned','active','blocked','complete','archived')),
@@ -27,7 +27,7 @@ create table public.workstreams (
 );
 create table public.connector_registry (
   id uuid primary key default gen_random_uuid(),
-  project_id uuid not null references public.projects(id),
+  project_id uuid not null references public.projects(id) on delete cascade,
   connector_key text not null, purpose text not null,
   status text not null default 'planned' check (status in ('connected','partial','planned','blocked')),
   canonical_location text, last_verified_at timestamptz, notes text,
@@ -36,7 +36,7 @@ create table public.connector_registry (
 );
 create table public.equipment (
   id uuid primary key default gen_random_uuid(),
-  project_id uuid not null references public.projects(id),
+  project_id uuid not null references public.projects(id) on delete cascade,
   manufacturer text, model text not null, category text,
   specifications jsonb not null default '{}'::jsonb,
   source_urls jsonb not null default '[]'::jsonb,
@@ -45,7 +45,7 @@ create table public.equipment (
 );
 create table public.datasets (
   id uuid primary key default gen_random_uuid(),
-  project_id uuid not null references public.projects(id),
+  project_id uuid not null references public.projects(id) on delete cascade,
   name text not null, version text, source_url text, license text, provenance text,
   intended_tasks jsonb not null default '[]'::jsonb,
   verification_status text not null default 'unverified',
@@ -53,7 +53,7 @@ create table public.datasets (
 );
 create table public.dataset_assets (
   id uuid primary key default gen_random_uuid(),
-  dataset_id uuid not null references public.datasets(id),
+  dataset_id uuid not null references public.datasets(id) on delete cascade,
   asset_reference text, label_data jsonb not null default '{}'::jsonb,
   split text check (split in ('train','validation','test','unassigned')),
   rights_status text not null default 'unverified',
@@ -61,7 +61,7 @@ create table public.dataset_assets (
 );
 create table public.model_registry (
   id uuid primary key default gen_random_uuid(),
-  project_id uuid not null references public.projects(id),
+  project_id uuid not null references public.projects(id) on delete cascade,
   model_key text not null, name text not null, family text, provider text,
   model_type text not null default 'open_weight'
     check (model_type in ('open_weight','frontier_api','embedding','audio_encoder','other')),
@@ -73,7 +73,7 @@ create table public.model_registry (
 );
 create table public.model_versions (
   id uuid primary key default gen_random_uuid(),
-  model_id uuid not null references public.model_registry(id),
+  model_id uuid not null references public.model_registry(id) on delete cascade,
   version_label text not null, checkpoint_reference text, quantization text,
   runtime text, hardware_target text, artifact_reference text,
   metadata jsonb not null default '{}'::jsonb, created_at timestamptz not null default now(),
@@ -81,9 +81,9 @@ create table public.model_versions (
 );
 create table public.training_runs (
   id uuid primary key default gen_random_uuid(),
-  project_id uuid not null references public.projects(id),
-  model_version_id uuid references public.model_versions(id),
-  dataset_id uuid references public.datasets(id),
+  project_id uuid not null references public.projects(id) on delete cascade,
+  model_version_id uuid references public.model_versions(id) on delete set null,
+  dataset_id uuid references public.datasets(id) on delete cascade,
   status text not null default 'planned'
     check (status in ('planned','running','completed','failed','cancelled')),
   started_at timestamptz, completed_at timestamptz,
@@ -94,9 +94,9 @@ create table public.training_runs (
 );
 create table public.evaluation_runs (
   id uuid primary key default gen_random_uuid(),
-  project_id uuid not null references public.projects(id),
-  model_version_id uuid references public.model_versions(id),
-  dataset_id uuid references public.datasets(id),
+  project_id uuid not null references public.projects(id) on delete cascade,
+  model_version_id uuid references public.model_versions(id) on delete set null,
+  dataset_id uuid references public.datasets(id) on delete cascade,
   task text not null, hardware jsonb not null default '{}'::jsonb,
   metrics jsonb not null default '{}'::jsonb,
   latency_ms numeric, peak_memory_mb numeric, false_alarms_per_hour numeric,
@@ -104,7 +104,7 @@ create table public.evaluation_runs (
 );
 create table public.research_references (
   id uuid primary key default gen_random_uuid(),
-  project_id uuid not null references public.projects(id),
+  project_id uuid not null references public.projects(id) on delete cascade,
   title text not null, authors text, publication text, published_at date,
   source_url text, connector_key text, summary text, relevance text,
   license_notes text, verified_at timestamptz,
@@ -112,12 +112,20 @@ create table public.research_references (
 );
 create table public.decisions_risks (
   id uuid primary key default gen_random_uuid(),
-  project_id uuid not null references public.projects(id),
+  project_id uuid not null references public.projects(id) on delete cascade,
   record_type text not null check (record_type in ('decision','risk','assumption','open_question')),
   title text not null, description text, status text not null default 'open',
   owner text, due_at timestamptz, metadata jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
+
+-- Match the lookup indexes present in the live project schema.
+create index idx_workstreams_project on public.workstreams(project_id);
+create index idx_datasets_project on public.datasets(project_id);
+create index idx_models_project on public.model_registry(project_id);
+create index idx_training_runs_project on public.training_runs(project_id);
+create index idx_evaluation_runs_project on public.evaluation_runs(project_id);
+create index idx_research_project on public.research_references(project_id);
 
 alter table public.projects enable row level security;
 alter table public.workstreams enable row level security;
