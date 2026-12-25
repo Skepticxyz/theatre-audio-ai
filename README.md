@@ -79,6 +79,7 @@ The training script remains optional and requires GPU-specific packages:
 - [Project registry](docs/PROJECT_REGISTRY.md) — mission, platform targets, safety constraints, and canonical ownership.
 - [Integration registry](docs/INTEGRATIONS.md) — connector responsibilities, verified status, and credential rules.
 - [Model experiment protocol](docs/MODEL_EXPERIMENTS.md) — reproducible training and evaluation requirements.
+- [Production knowledge workflow](docs/PRODUCTION_KNOWLEDGE_WORKFLOW.md) — evidence, cross-department review, rights gates, and evaluation design.
 - [Research synthesis](docs/RESEARCH_SYNTHESIS.md) — cited model, dataset and task-specific research findings.
 - [Offline benchmark runner](docs/BENCHMARK_RUNNER.md) — evaluate recorded predictions and produce JSON/CSV run results.
 - [Experiment tracker](experiments/README.md) — run metadata template and benchmark-results index.
