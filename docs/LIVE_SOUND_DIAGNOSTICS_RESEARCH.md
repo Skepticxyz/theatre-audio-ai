@@ -64,7 +64,7 @@ It should return evidence and uncertainty, not a binary "feedback" label based o
 
 ## Measurement and EQ
 
-A separate measurement subsystem should distinguish measured facts from inferences. Swept-sine methods support transfer-function and impulse-response measurement and can separate harmonic distortion under suitable conditions. [Mul01](https://www.semanticscholar.org/paper/a3ff5ce078ada876f3cedd604d2045bf68a6ba99) [Far00](https://www.semanticscholar.org/paper/...)
+A separate measurement subsystem should distinguish measured facts from inferences. Swept-sine methods support transfer-function and impulse-response measurement and can separate harmonic distortion under suitable conditions. [Mul01](https://www.semanticscholar.org/paper/a3ff5ce078ada876f3cedd604d2045bf68a6ba99) [Far00](https://www.semanticscholar.org/paper/aeaba8bb33cad2f6914cc02c76c52064d58a8136)
 
 Record reference availability, clock alignment, signal-to-noise conditions, coherence, calibration, measurement position and whether the system was stationary. Transfer functions provide magnitude and phase; coherence helps assess measurement reliability. Impulse responses expose arrival times and reflections. These measurements require an appropriate reference signal and calibrated setup.
 
