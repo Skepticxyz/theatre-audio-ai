@@ -27,6 +27,8 @@ async function createSession() {
   }
   sessionId = data.id;
   sessionToken = data.session_token;
+  sessionStorage.setItem("theatreAudioSessionId", sessionId);
+  sessionStorage.setItem("theatreAudioSessionToken", sessionToken);
   $("#status-text").textContent = `Session ${sessionId}`;
   $("#messages").innerHTML = '<div class="message assistant"><strong>Assistant</strong>Try generating an OSC fader command, an MSC cue, or a feedback notch.</div>';
 }
@@ -182,8 +184,24 @@ async function initialize() {
     sessionStorage.setItem("theatreAudioApiToken", apiToken);
   }
   try {
-    await Promise.all([createSession(), loadDataset()]);
+    sessionId = sessionStorage.getItem("theatreAudioSessionId");
+    sessionToken = sessionStorage.getItem("theatreAudioSessionToken");
+    if (sessionId && sessionToken) {
+      const restored = await apiFetch("/api/session/" + sessionId, {}, true);
+      if (!restored.ok) throw new Error("Stored session expired; creating a new session.");
+      $("#status-text").textContent = "Session " + sessionId;
+    } else {
+      await createSession();
+    }
+    await loadDataset();
   } catch (error) {
+    sessionId = null;
+    sessionToken = null;
+    sessionStorage.removeItem("theatreAudioSessionId");
+    sessionStorage.removeItem("theatreAudioSessionToken");
+    if (apiToken) {
+      try { await createSession(); } catch (sessionError) { error = sessionError; }
+    }
     $("#status-text").textContent = error.message;
   }
 }
