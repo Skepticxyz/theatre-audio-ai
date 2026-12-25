@@ -1,6 +1,10 @@
 from __future__ import annotations
 
 import io
+import hashlib
+import hmac
+import os
+import secrets
 import json
 import csv
 import re
@@ -10,7 +14,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import numpy as np
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -32,9 +36,29 @@ def db() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute(
-        "CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, title TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP, data TEXT NOT NULL)"
+        "CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, title TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP, data TEXT NOT NULL, token_hash TEXT)"
     )
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(sessions)")}
+    if "token_hash" not in columns:
+        conn.execute("ALTER TABLE sessions ADD COLUMN token_hash TEXT")
+    conn.commit()
     return conn
+
+
+def token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def verify_session_token(conn: sqlite3.Connection, session_id: str, token: str) -> sqlite3.Row:
+    row = conn.execute("SELECT data, token_hash FROM sessions WHERE id=?", (session_id,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(404, "Session not found")
+    stored = row["token_hash"]
+    if not token or not stored or not hmac.compare_digest(stored, token_hash(token)):
+        conn.close()
+        raise HTTPException(403, "Session token is missing or invalid")
+    return row
 
 
 OSC_SPEC = {
@@ -79,6 +103,19 @@ class ChatRequest(BaseModel):
     message: str = Field(max_length=2048)
 
 
+@app.middleware("http")
+async def require_api_token(request, call_next):
+    if request.url.path.startswith("/api/"):
+        expected = os.environ.get("THEATRE_AUDIO_API_TOKEN", "")
+        supplied = request.headers.get("authorization", "")
+        bearer = supplied[7:] if supplied.lower().startswith("bearer ") else ""
+        if len(expected) < 32:
+            return JSONResponse({"detail": "Server API authentication requires a token of at least 32 characters"}, status_code=503)
+        if not bearer or not hmac.compare_digest(expected, bearer):
+            return JSONResponse({"detail": "Invalid or missing API bearer token"}, status_code=401)
+    return await call_next(request)
+
+
 @app.get("/", response_class=HTMLResponse)
 def index() -> HTMLResponse:
     return HTMLResponse((ROOT / "app" / "static" / "index.html").read_text())
@@ -88,24 +125,23 @@ def index() -> HTMLResponse:
 def create_session(payload: SessionCreate) -> dict:
     import secrets
 
-    session_id = secrets.token_urlsafe(10)
+    session_id = secrets.token_urlsafe(18)
+    session_token = secrets.token_urlsafe(32)
     conn = db()
     conn.execute(
-        "INSERT INTO sessions(id,title,data) VALUES(?,?,?)",
-        (session_id, payload.title, json.dumps({"title": payload.title, "messages": [], "artifacts": []})),
+        "INSERT INTO sessions(id,title,data,token_hash) VALUES(?,?,?,?)",
+        (session_id, payload.title, json.dumps({"title": payload.title, "messages": [], "artifacts": []}), token_hash(session_token)),
     )
     conn.commit()
     conn.close()
-    return {"id": session_id, "title": payload.title}
+    return {"id": session_id, "title": payload.title, "session_token": session_token}
 
 
 @app.get("/api/session/{session_id}")
-def get_session(session_id: str) -> dict:
+def get_session(session_id: str, x_session_token: str = Header(default="")) -> dict:
     conn = db()
-    row = conn.execute("SELECT data FROM sessions WHERE id=?", (session_id,)).fetchone()
+    row = verify_session_token(conn, session_id, x_session_token)
     conn.close()
-    if not row:
-        raise HTTPException(404, "Session not found")
     return json.loads(row["data"])
 
 
@@ -304,12 +340,9 @@ def chat_action(message: str) -> dict:
 
 
 @app.post("/api/chat")
-def chat(payload: ChatRequest) -> dict:
+def chat(payload: ChatRequest, x_session_token: str = Header(default="")) -> dict:
     conn = db()
-    row = conn.execute("SELECT data FROM sessions WHERE id=?", (payload.session_id,)).fetchone()
-    if not row:
-        conn.close()
-        raise HTTPException(404, "Session not found")
+    row = verify_session_token(conn, payload.session_id, x_session_token)
     state = json.loads(row["data"])
     action = chat_action(payload.message)
     state["messages"].append({"role": "user", "content": payload.message})
@@ -321,12 +354,10 @@ def chat(payload: ChatRequest) -> dict:
 
 
 @app.get("/api/session/{session_id}/export")
-def export_session(session_id: str) -> JSONResponse:
+def export_session(session_id: str, x_session_token: str = Header(default="")) -> JSONResponse:
     conn = db()
-    row = conn.execute("SELECT data FROM sessions WHERE id=?", (session_id,)).fetchone()
+    row = verify_session_token(conn, session_id, x_session_token)
     conn.close()
-    if not row:
-        raise HTTPException(404, "Session not found")
     return JSONResponse(json.loads(row["data"]), headers={"Content-Disposition": f'attachment; filename="{session_id}.json"'})
 
 
