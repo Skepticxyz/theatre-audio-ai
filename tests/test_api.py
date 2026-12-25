@@ -7,7 +7,7 @@ import wave
 
 from fastapi.testclient import TestClient
 
-os.environ.setdefault("THEATRE_AUDIO_API_TOKEN", "test-api-token")
+os.environ.setdefault("THEATRE_AUDIO_API_TOKEN", "test-api-token-for-unit-tests-only-1234567890")
 sys.path.insert(0, ".")
 from app.main import app
 
@@ -15,7 +15,7 @@ from app.main import app
 class ApiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.client = TestClient(app, headers={"Authorization": "Bearer test-api-token"})
+        cls.client = TestClient(app, headers={"Authorization": "Bearer test-api-token-for-unit-tests-only-1234567890"})
         cls.session_tokens = {}
 
     def create_session(self, title):
@@ -194,10 +194,10 @@ class ApiTests(unittest.TestCase):
 
     def test_session_rejects_missing_or_wrong_session_token(self):
         session_id = self.create_session("Private")
-        missing = self.client.get(f"/api/session/{session_id}", headers={"Authorization": "Bearer test-api-token"})
+        missing = self.client.get(f"/api/session/{session_id}", headers={"Authorization": "Bearer test-api-token-for-unit-tests-only-1234567890"})
         wrong = self.client.get(
             f"/api/session/{session_id}",
-            headers={"Authorization": "Bearer test-api-token", "X-Session-Token": "wrong"},
+            headers={"Authorization": "Bearer test-api-token-for-unit-tests-only-1234567890", "X-Session-Token": "wrong"},
         )
         self.assertEqual(missing.status_code, 403)
         self.assertEqual(wrong.status_code, 403)
