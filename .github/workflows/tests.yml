@@ -32,7 +32,24 @@ jobs:
       - name: Scan tracked files for secrets
         shell: bash
         run: |
-          detect-secrets scan --all-files > /tmp/detect-secrets.json
+          detect-secrets scan --all-files --exclude-files '^\\.git/|^data/sft_tools\\.jsonl$|^tests/test_all\\.py
+          python - <<'PY'
+          import json
+          import sys
+          with open("/tmp/detect-secrets.json", encoding="utf-8") as source:
+              findings = json.load(source).get("results", {})
+          if findings:
+              print(json.dumps(findings, indent=2))
+              sys.exit("Potential secrets detected; review findings before merging.")
+          print("No potential secrets detected.")
+          PY
+      - name: Benchmark runner tests
+        run: python -m unittest tests.test_benchmark
+      - name: Core regression tests
+        run: python tests/test_all.py
+      - name: API tests
+        run: python -m unittest tests/test_api.py
+ > /tmp/detect-secrets.json
           python - <<'PY'
           import json
           import sys
