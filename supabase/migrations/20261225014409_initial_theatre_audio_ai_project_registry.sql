@@ -83,7 +83,7 @@ create table public.training_runs (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references public.projects(id) on delete cascade,
   model_version_id uuid references public.model_versions(id) on delete set null,
-  dataset_id uuid references public.datasets(id) on delete cascade,
+  dataset_id uuid references public.datasets(id) on delete set null,
   status text not null default 'planned'
     check (status in ('planned','running','completed','failed','cancelled')),
   started_at timestamptz, completed_at timestamptz,
@@ -96,7 +96,7 @@ create table public.evaluation_runs (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references public.projects(id) on delete cascade,
   model_version_id uuid references public.model_versions(id) on delete set null,
-  dataset_id uuid references public.datasets(id) on delete cascade,
+  dataset_id uuid references public.datasets(id) on delete set null,
   task text not null, hardware jsonb not null default '{}'::jsonb,
   metrics jsonb not null default '{}'::jsonb,
   latency_ms numeric, peak_memory_mb numeric, false_alarms_per_hour numeric,
