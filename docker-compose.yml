@@ -3,5 +3,7 @@ services:
     build: .
     ports:
       - "127.0.0.1:8000:8000"
+    environment:
+      THEATRE_AUDIO_API_TOKEN: ${THEATRE_AUDIO_API_TOKEN:?Set THEATRE_AUDIO_API_TOKEN in .env}
     volumes:
       - ./theatre_sessions.db:/app/theatre_sessions.db
