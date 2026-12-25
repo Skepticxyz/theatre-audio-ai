@@ -48,6 +48,9 @@ Build a zero-cost-first, local-first, domain-specific assistant for live-theatre
 - app/, theatre_ai/: application and domain implementation (inspect current tree before changing).
 - tests/: regression and API tests.
 - scripts/train_lora.py: optional LoRA supervised fine-tuning entry point.
+- docs/MODEL_CANDIDATES.md: provisional, unapproved model research shortlist.
+- docs/ACER_TRAINING_RECOVERY.md: preserve and recover the prior Acer training run.
+- data/tool_routing_safety.jsonl: synthetic evaluation-only ambiguity/refusal cases.
 - data/: dataset-related assets; do not commit restricted audio or private recordings.
 - docs/: research notes, integration contract, project registry, experiment protocol.
 - supabase/migrations/: version-controlled database schema history.
