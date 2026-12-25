@@ -6,7 +6,7 @@ Last checked: 2026-12-24. Status labels describe what was actually verified, not
 
 | Integration | Role | Verified state | Limits / next verification |
 |---|---|---|---|
-| GitHub | Canonical source for code, issues, PRs, tests, migrations, experiment artifacts | App installation exists for Skepticxyz; repository selection is all; repository API reports Admin and Push. A feature branch was created successfully. | Verify file commits and PR creation on this branch. Never store secrets in GitHub. |
+| GitHub | Canonical source for code, issues, PRs, tests, migrations, experiment artifacts | App installation exists for Skepticxyz; repository selection is all; repository API reports Admin and Push. Feature branch creation, eight file commits, issue creation, and PR creation all succeeded. | PR #4 is open for review; merge remains pending explicit approval. Never store secrets in GitHub. |
 | Supabase | Project registry, connector registry, model/dataset/run metadata | Project ywwvuawlqjmugbxvmnkz is ACTIVE_HEALTHY; PostgreSQL 17; 12 public tables; RLS enabled on all 12. Initial migration version 20261225014409 is recorded. | No public RLS policies were found. Runtime app connectivity and least-privilege authenticated access need explicit tests. |
 | Vercel | Preview and deployment hosting | Project theatre-audio-ai-sandbox is linked to this GitHub repository. Supabase Marketplace integration provisioned environment variables for Development and Preview. | Production-targeted variables and successful runtime database query have not been verified. |
 | Figma | UX, design system, responsive operator interfaces | File https://www.figma.com/design/POhmR4Wpikh4rWRD1N143S exists. Account is an admin on the Starter team. | File canvas is currently blank; no screens or component library have been authored yet. |
@@ -44,4 +44,4 @@ Last checked: 2026-12-24. Status labels describe what was actually verified, not
 
 ## Current GitHub access repair outcome
 
-The previous HTTP 403 was not caused by missing repository-level user permission. On this recheck, the GitHub App installation was visible for Skepticxyz, repository selection was all, and repository metadata returned Admin and Push permissions. Creating docs/project-registry-experiment-tracking succeeded. File writes and PR creation are the remaining end-to-end verification steps.
+The previous HTTP 403 is no longer reproducing. The GitHub App installation is visible for Skepticxyz, repository selection is all, and repository metadata returns Admin and Push permissions. Branch creation, file writes, issue creation, and PR creation all succeeded through the connector. PR #4 remains open and has not been merged.
