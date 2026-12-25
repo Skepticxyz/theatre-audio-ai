@@ -1,0 +1,31 @@
+{
+  "model": {
+    "model_id": "replace-with-exact-model-id",
+    "checkpoint_revision": "replace-with-immutable-revision",
+    "license": "verify-before-use",
+    "runtime": "record-runtime-and-version"
+  },
+  "dataset": {
+    "dataset_id": "replace-with-dataset-id",
+    "version": "replace-with-version",
+    "license": "verify-before-use",
+    "rights_status": "unverified",
+    "split_manifest": "path-or-immutable-manifest-id"
+  },
+  "task": {
+    "name": "replace-with-task-name",
+    "seed": null,
+    "positive_label": null
+  },
+  "hardware": {
+    "hardware_id": "replace-with-host-id",
+    "cpu": "record-cpu",
+    "gpu": "record-gpu-or-none",
+    "memory_total_mb": null,
+    "os": "record-os-and-version"
+  },
+  "software": {
+    "python": null,
+    "frameworks": {}
+  }
+}
