@@ -1,6 +1,9 @@
 name: production-workflow-eval
 
 on:
+  push:
+    branches:
+      - feature/production-knowledge-workflow
   pull_request:
     branches:
       - main
