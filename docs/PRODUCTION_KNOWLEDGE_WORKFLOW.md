@@ -125,3 +125,13 @@ Weekly reporting should distinguish:
 - a server connector being available from a server/project actually provisioned and health-checked.
 
 Record actual hardware, operating system, runtime, memory, and cost for every future experiment. Do not reconstruct an earlier run from assumptions; preserve it as unrecovered prior work until its original artifacts are found.
+
+## Synthetic cross-department evaluation starter
+
+The public repository includes `data/production_workflow_eval.jsonl`, an evaluation-only synthetic starter set covering transition handoffs, wardrobe/microphone changeovers, scenic dependencies, unresolved playback feedback, MIDI Go Box uncertainty, creative intent, post-production edits, and live show-control refusal.
+
+- All cases are explicitly marked synthetic and evaluation-only.
+- No production-derived source material or identities are included.
+- Training approval is false for every case.
+- The lightweight schema test is `tests/test_production_workflow_eval.py`; run it with `python -m unittest tests.test_production_workflow_eval`.
+- This starter set is not yet a validated model benchmark. It is a schema-checked evaluation asset; domain review and integration into the broader evaluation runner remain follow-up work.
