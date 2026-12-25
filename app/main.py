@@ -41,6 +41,7 @@ def db() -> sqlite3.Connection:
     columns = {row["name"] for row in conn.execute("PRAGMA table_info(sessions)")}
     if "token_hash" not in columns:
         conn.execute("ALTER TABLE sessions ADD COLUMN token_hash TEXT")
+    conn.commit()
     return conn
 
 
