@@ -60,6 +60,8 @@ class TemporalPersistenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ninos2t_persistence_scores(np.array([[1.0, -1.0]]), window_frames=2)
         with self.assertRaises(ValueError):
+            rank_temporal_candidates(np.array([[1.1]]), np.array([100.0]), window_frames=2)
+        with self.assertRaises(ValueError):
             magnitude_spectrogram(np.zeros(10), 16000)
         with self.assertRaises(ValueError):
             magnitude_spectrogram(np.zeros(2048), 0)
