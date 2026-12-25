@@ -74,6 +74,17 @@ The training script remains optional and requires GPU-specific packages:
 .venv/bin/python scripts/train_lora.py --base <open-weights-model-id-or-path>
 ```
 
+## Project operations and model experiments
+
+- [Project registry](docs/PROJECT_REGISTRY.md) — mission, platform targets, safety constraints, and canonical ownership.
+- [Integration registry](docs/INTEGRATIONS.md) — connector responsibilities, verified status, and credential rules.
+- [Model experiment protocol](docs/MODEL_EXPERIMENTS.md) — reproducible training and evaluation requirements.
+- [Experiment tracker](experiments/README.md) — run metadata template and benchmark-results index.
+- [Supabase migrations](supabase/migrations/) — version-controlled database schema history.
+
+Do not enter unverified benchmark values. The experiment index starts empty until a run
+has valid metadata and measurements.
+
 ## Known limits
 
 - STI is a simplified noise-free estimate.
