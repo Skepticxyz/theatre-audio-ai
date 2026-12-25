@@ -22,6 +22,9 @@ async function createSession() {
     body: JSON.stringify({ title: "Interactive theatre session" }),
   });
   const data = await response.json();
+  if (!response.ok || !data.id || !data.session_token) {
+    throw new Error(data.detail || "Could not create an authenticated session.");
+  }
   sessionId = data.id;
   sessionToken = data.session_token;
   $("#status-text").textContent = `Session ${sessionId}`;
@@ -178,7 +181,11 @@ async function initialize() {
     }
     sessionStorage.setItem("theatreAudioApiToken", apiToken);
   }
-  await Promise.all([createSession(), loadDataset()]);
+  try {
+    await Promise.all([createSession(), loadDataset()]);
+  } catch (error) {
+    $("#status-text").textContent = error.message;
+  }
 }
 
 initialize();
