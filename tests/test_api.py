@@ -67,6 +67,24 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(osc_response.status_code, 200)
         self.assertIn("hex", osc_response.json())
 
+    def test_chat_rejects_oversized_message(self):
+        created = self.client.post("/api/session", json={"title": "Chat"})
+        response = self.client.post(
+            "/api/chat",
+            json={"session_id": created.json()["id"], "message": "x" * 2049},
+        )
+        self.assertEqual(response.status_code, 422)
+
+    def test_chat_rejects_malformed_fader_decimal(self):
+        created = self.client.post("/api/session", json={"title": "Chat"})
+        response = self.client.post(
+            "/api/chat",
+            json={"session_id": created.json()["id"], "message": "Set channel 3 fader to 0.7.5"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("error", response.json())
+        self.assertIn("valid decimal", response.json()["error"])
+
     def test_synthetic_scenario(self):
         response = self.client.post("/api/synthetic/scenario?rt60=1.2&seed=1")
         self.assertEqual(response.status_code, 200)

@@ -63,7 +63,7 @@ class NotchRequest(BaseModel):
 
 class ChatRequest(BaseModel):
     session_id: str
-    message: str
+    message: str = Field(max_length=2048)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -218,16 +218,38 @@ def synthetic_scenario(rt60: float = 1.2, seed: int = 1) -> dict:
 
 
 def chat_action(message: str) -> dict:
+    if len(message) > 2048:
+        return {"error": "Message must be 2048 characters or fewer."}
     text = message.strip()
-    osc_match = re.search(r"channel\s+(\d+).*?fader.*?(?:to\s+)?([0-9]*\.?[0-9]+)", text, re.I)
-    if osc_match:
-        channel = int(osc_match.group(1))
-        level = float(osc_match.group(2))
-        address = f"/ch/{channel:02d}/mix/fader"
-        try:
-            return encode_osc(OSCRequest(address=address, args=[level]))
-        except HTTPException as exc:
-            return {"error": exc.detail}
+    channel_match = re.search(r"\bchannel\s+([0-9]+)\b", text, re.I)
+    if channel_match:
+        fader_match = re.search(r"\bfader\b", text[channel_match.end():], re.I)
+        if fader_match:
+            level_text = text[channel_match.end() + fader_match.end():].strip()
+            if level_text.lower().startswith("to"):
+                level_text = level_text[2:].strip()
+            level_chars = []
+            decimal_seen = False
+            for char in level_text:
+                if char.isdigit():
+                    level_chars.append(char)
+                elif char == ".":
+                    if decimal_seen:
+                        return {"error": "Fader value must be a valid decimal number."}
+                    decimal_seen = True
+                    level_chars.append(char)
+                elif level_chars:
+                    break
+                else:
+                    continue
+            if level_chars and any(char.isdigit() for char in level_chars):
+                channel = int(channel_match.group(1))
+                level = float("".join(level_chars))
+                address = f"/ch/{channel:02d}/mix/fader"
+                try:
+                    return encode_osc(OSCRequest(address=address, args=[level]))
+                except HTTPException as exc:
+                    return {"error": exc.detail}
 
     msc_match = re.search(r"(?:go|fire)\s+(?:cue\s+)?([0-9]+(?:\.[0-9]+)?).*(?:device\s+)?(\d+)?", text, re.I)
     if msc_match:

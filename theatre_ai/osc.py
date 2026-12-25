@@ -1,13 +1,22 @@
 """Minimal OSC 1.0 encoder/decoder with validation. Used as the *only* path from model output to wire bytes."""
-import struct, re
+import struct
 
-_ADDR = re.compile(r"^/[^\s#*,?\[\]{}]*(/[^\s#*,?\[\]{}]+)*$")
+_ADDR_FORBIDDEN = set("#*,?[]{}")
+
+def _valid_address(address: str) -> bool:
+    if not isinstance(address, str) or not address.startswith("/"):
+        return False
+    if address != "/" and address.endswith("/"):
+        return False
+    if "//" in address:
+        return False
+    return all(char not in _ADDR_FORBIDDEN and not char.isspace() for char in address)
 
 def _pad(b: bytes) -> bytes:
     return b + b"\x00" * (4 - len(b) % 4)          # always at least one NUL, pad to 4
 
 def encode(address: str, *args) -> bytes:
-    if not _ADDR.match(address):
+    if not _valid_address(address):
         raise ValueError(f"invalid OSC address: {address!r}")
     tags, payload = ",", b""
     for a in args:
