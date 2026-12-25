@@ -14,6 +14,8 @@ The score is intended to range from 0 to 1. A score near 1 means magnitude is re
 
 The paper does not define the all-zero-window case. This implementation assigns zero to an all-zero window. This is an explicit implementation convention, not a value prescribed by the paper.
 
+The paper's equations express the feature using STFT magnitudes, while its experimental section says most features were calculated on log-magnitude from a single spectrum sideband. This implementation uses linear STFT magnitude to follow the stated equation and documents that choice; it is not an exact reproduction of the paper's experimental preprocessing.
+
 ## Important limitations
 
 - The score is not a probability or confidence that feedback exists.
