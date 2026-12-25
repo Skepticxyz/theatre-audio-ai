@@ -2,6 +2,6 @@ services:
   theatre-audio:
     build: .
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
       - ./theatre_sessions.db:/app/theatre_sessions.db
