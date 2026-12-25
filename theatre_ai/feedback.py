@@ -108,6 +108,10 @@ def rank_temporal_candidates(
         raise ValueError("frequencies_hz must match the score frequency-bin count")
     if not np.isfinite(frequencies).all() or np.any(frequencies < 0):
         raise ValueError("frequencies_hz must be finite and non-negative")
+    if np.any(score_array < 0.0) or np.any(score_array > 1.0):
+        raise ValueError("scores must be within [0, 1]")
+    if not isinstance(window_frames, int) or window_frames < 2:
+        raise ValueError("window_frames must be an integer >= 2")
     if not isinstance(top_k, int) or top_k < 1:
         raise ValueError("top_k must be an integer >= 1")
     if window_frames < 2:
