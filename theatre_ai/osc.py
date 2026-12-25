@@ -1,7 +1,13 @@
-"""Minimal OSC 1.0 encoder/decoder with validation. Used as the *only* path from model output to wire bytes."""
+"""Minimal OSC 1.0 encoder/decoder with validation.
+
+Used as the only path from model output to protocol bytes.
+"""
 import struct
 
 _ADDR_FORBIDDEN = set("#*,?[]{}")
+MAX_FRAME_BYTES = 2_048
+MAX_ARGUMENTS = 32
+
 
 def _valid_address(address: str) -> bool:
     if not isinstance(address, str) or not address.startswith("/"):
@@ -12,46 +18,98 @@ def _valid_address(address: str) -> bool:
         return False
     return all(char not in _ADDR_FORBIDDEN and not char.isspace() for char in address)
 
-def _pad(b: bytes) -> bytes:
-    return b + b"\x00" * (4 - len(b) % 4)          # always at least one NUL, pad to 4
+
+def _pad(value: bytes) -> bytes:
+    return value + b"\x00" * (4 - len(value) % 4)
+
 
 def encode(address: str, *args) -> bytes:
     if not _valid_address(address):
-        raise ValueError(f"invalid OSC address: {address!r}")
+        raise ValueError("invalid OSC address")
+    if len(args) > MAX_ARGUMENTS:
+        raise ValueError("too many OSC arguments")
     tags, payload = ",", b""
-    for a in args:
-        if isinstance(a, bool):
-            tags += "T" if a else "F"
-        elif isinstance(a, int):
-            if not -2**31 <= a < 2**31: raise ValueError("int32 overflow")
-            tags += "i"; payload += struct.pack(">i", a)
-        elif isinstance(a, float):
-            tags += "f"; payload += struct.pack(">f", a)
-        elif isinstance(a, str):
-            tags += "s"; payload += _pad(a.encode())
+    for arg in args:
+        if isinstance(arg, bool):
+            tags += "T" if arg else "F"
+        elif isinstance(arg, int):
+            if not -2**31 <= arg < 2**31:
+                raise ValueError("int32 overflow")
+            tags += "i"
+            payload += struct.pack(">i", arg)
+        elif isinstance(arg, float):
+            tags += "f"
+            payload += struct.pack(">f", arg)
+        elif isinstance(arg, str):
+            encoded = arg.encode("utf-8")
+            if len(encoded) > MAX_FRAME_BYTES:
+                raise ValueError("OSC string is too long")
+            tags += "s"
+            payload += _pad(encoded)
         else:
-            raise TypeError(f"unsupported OSC arg {type(a)}")
-    return _pad(address.encode()) + _pad(tags.encode()) + payload
+            raise TypeError(f"unsupported OSC arg {type(arg)}")
+    frame = _pad(address.encode("utf-8")) + _pad(tags.encode("ascii")) + payload
+    if len(frame) > MAX_FRAME_BYTES:
+        raise ValueError("OSC frame is too large")
+    return frame
+
 
 def decode(data: bytes):
-    def rd(i):
-        j = data.index(b"\x00", i)
-        return data[i:j].decode(), (j // 4 + 1) * 4
-    addr, i = rd(0); tags, i = rd(i); out = []
-    for t in tags[1:]:
-        if t == "i": out.append(struct.unpack(">i", data[i:i+4])[0]); i += 4
-        elif t == "f": out.append(struct.unpack(">f", data[i:i+4])[0]); i += 4
-        elif t == "s": s, i = rd(i); out.append(s)
-        elif t in "TF": out.append(t == "T")
-    return addr, out
+    if not isinstance(data, bytes) or not 4 <= len(data) <= MAX_FRAME_BYTES or len(data) % 4:
+        raise ValueError("invalid OSC frame size")
+
+    def read_string(index: int):
+        if index >= len(data):
+            raise ValueError("truncated OSC string")
+        try:
+            end = data.index(b"\x00", index)
+        except ValueError as exc:
+            raise ValueError("unterminated OSC string") from exc
+        next_index = (end // 4 + 1) * 4
+        if next_index > len(data):
+            raise ValueError("truncated OSC padding")
+        return data[index:end].decode("utf-8"), next_index
+
+    address, index = read_string(0)
+    tags, index = read_string(index)
+    if not _valid_address(address) or not tags.startswith(","):
+        raise ValueError("invalid OSC address or type tag")
+    if len(tags) - 1 > MAX_ARGUMENTS:
+        raise ValueError("too many OSC arguments")
+
+    output = []
+    for tag in tags[1:]:
+        if tag == "i":
+            if index + 4 > len(data):
+                raise ValueError("truncated OSC int32")
+            output.append(struct.unpack(">i", data[index:index + 4])[0])
+            index += 4
+        elif tag == "f":
+            if index + 4 > len(data):
+                raise ValueError("truncated OSC float32")
+            output.append(struct.unpack(">f", data[index:index + 4])[0])
+            index += 4
+        elif tag == "s":
+            value, index = read_string(index)
+            output.append(value)
+        elif tag in "TF":
+            output.append(tag == "T")
+        else:
+            raise ValueError(f"unsupported OSC type tag: {tag}")
+    if index != len(data):
+        raise ValueError("unexpected trailing OSC bytes")
+    return address, output
+
 
 def validate_against(address: str, args: list, spec: dict):
-    """spec: {address: [(type, lo, hi), ...]} loaded from a console's *verified* OSC dictionary."""
+    """Validate an OSC message against a console's verified protocol dictionary."""
     if address not in spec:
         raise ValueError(f"address not in verified dictionary: {address}")
     rules = spec[address]
     if len(args) != len(rules):
         raise ValueError(f"{address}: expected {len(rules)} args, got {len(args)}")
-    for a, (typ, lo, hi) in zip(args, rules):
-        if not isinstance(a, typ): raise TypeError(f"{address}: {a!r} is not {typ.__name__}")
-        if lo is not None and not (lo <= a <= hi): raise ValueError(f"{address}: {a} outside [{lo},{hi}]")
+    for value, (expected_type, low, high) in zip(args, rules):
+        if not isinstance(value, expected_type):
+            raise TypeError(f"{address}: argument is not {expected_type.__name__}")
+        if low is not None and not (low <= value <= high):
+            raise ValueError(f"{address}: value outside [{low},{high}]")
