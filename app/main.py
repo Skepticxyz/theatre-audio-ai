@@ -20,6 +20,9 @@ from theatre_ai import acoustics, msc, osc, synth
 ROOT = Path(__file__).resolve().parents[1]
 DB_PATH = ROOT / "theatre_sessions.db"
 THEATER_DATA_PATH = ROOT / "data" / "virtual_theater" / "virtual_theater_data.csv"
+MAX_WAV_BYTES = 50 * 1024 * 1024
+MAX_WAV_SAMPLES = 5_000_000
+MAX_OSC_FRAME_BYTES = 2_048
 
 app = FastAPI(title="Theatre Audio AI", version="0.1")
 app.mount("/static", StaticFiles(directory=ROOT / "app" / "static"), name="static")
@@ -41,28 +44,38 @@ OSC_SPEC = {
 
 
 class SessionCreate(BaseModel):
-    title: str = "New theatre session"
+    title: str = Field(default="New theatre session", max_length=120)
 
 
 class OSCRequest(BaseModel):
-    address: str
-    args: list[Any]
+    address: str = Field(max_length=128)
+    args: list[Any] = Field(max_items=32)
+
+
+class OSCDecodeRequest(BaseModel):
+    hex: str = Field(max_length=MAX_OSC_FRAME_BYTES * 2)
 
 
 class MSCRequest(BaseModel):
-    command: str
+    command: str = Field(max_length=16)
     device_id: int = Field(default=0x7F, ge=0, le=127)
     command_format: int = Field(default=0x7F, ge=0, le=127)
-    cue: Optional[str] = None
-    cue_list: Optional[str] = None
+    cue: Optional[str] = Field(default=None, max_length=32)
+    cue_list: Optional[str] = Field(default=None, max_length=32)
+
+
+class EQCut(BaseModel):
+    freq_hz: float = Field(ge=20, le=20_000, allow_inf_nan=False)
+    q: float = Field(ge=0.1, le=100, allow_inf_nan=False)
+    gain_db: float = Field(ge=-60, le=0, allow_inf_nan=False)
 
 
 class NotchRequest(BaseModel):
-    cuts: list[dict[str, Any]]
+    cuts: list[EQCut] = Field(min_items=1, max_items=6)
 
 
 class ChatRequest(BaseModel):
-    session_id: str
+    session_id: str = Field(min_length=1, max_length=64)
     message: str = Field(max_length=2048)
 
 
@@ -108,11 +121,13 @@ def encode_osc(payload: OSCRequest) -> dict:
 
 
 @app.post("/api/osc/decode")
-def decode_osc(payload: dict[str, str]) -> dict:
+def decode_osc(payload: OSCDecodeRequest) -> dict:
     try:
-        raw = bytes.fromhex(payload["hex"].replace(" ", ""))
+        raw = bytes.fromhex(payload.hex)
+        if not raw or len(raw) > MAX_OSC_FRAME_BYTES:
+            raise ValueError("OSC frame must be between 1 and 2048 bytes")
         address, args = osc.decode(raw)
-    except (KeyError, ValueError) as exc:
+    except (ValueError, IndexError, UnicodeDecodeError, KeyError) as exc:
         raise HTTPException(400, f"Invalid OSC frame: {exc}")
     return {"address": address, "args": args}
 
@@ -134,9 +149,10 @@ def build_msc(payload: MSCRequest) -> dict:
 
 @app.post("/api/equalization/notch")
 def build_notches(payload: NotchRequest) -> dict:
+    cuts = [cut.model_dump() if hasattr(cut, "model_dump") else cut.dict() for cut in payload.cuts]
     try:
-        result = acoustics.clamp_eq_proposal(payload.cuts)
-    except (KeyError, TypeError) as exc:
+        result = acoustics.clamp_eq_proposal(cuts)
+    except (KeyError, TypeError, ValueError) as exc:
         raise HTTPException(400, f"Invalid EQ proposal: {exc}")
     biquads = [
         {
@@ -157,17 +173,31 @@ def build_notches(payload: NotchRequest) -> dict:
 
 @app.post("/api/acoustics/analyze")
 async def analyze_audio(file: UploadFile = File(...), rt60_hint: float = 1.2) -> dict:
-    if not file.filename.lower().endswith(".wav"):
+    if not file.filename or not file.filename.lower().endswith(".wav"):
         raise HTTPException(400, "Upload a .wav file")
-    data = await file.read()
-    if len(data) > 50 * 1024 * 1024:
-        raise HTTPException(400, "WAV exceeds 50 MB")
+
+    data = bytearray()
+    try:
+        while chunk := await file.read(1024 * 1024):
+            if len(data) + len(chunk) > MAX_WAV_BYTES:
+                raise HTTPException(413, "WAV exceeds 50 MB")
+            data.extend(chunk)
+    finally:
+        await file.close()
+
     try:
         with wave.open(io.BytesIO(data), "rb") as wav:
             channels = wav.getnchannels()
             sample_width = wav.getsampwidth()
             fs = wav.getframerate()
-            frames = wav.readframes(wav.getnframes())
+            frame_count = wav.getnframes()
+            if not 1 <= channels <= 8:
+                raise ValueError("WAV must contain between 1 and 8 channels")
+            if not 8_000 <= fs <= 192_000:
+                raise ValueError("WAV sample rate must be between 8 kHz and 192 kHz")
+            if frame_count * channels > MAX_WAV_SAMPLES:
+                raise ValueError("WAV contains too many samples for analysis")
+            frames = wav.readframes(frame_count)
         if sample_width not in (2, 4):
             raise ValueError("Only 16-bit or 32-bit WAV samples are supported")
         dtype = np.int16 if sample_width == 2 else np.int32
