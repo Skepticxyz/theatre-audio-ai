@@ -1,0 +1,131 @@
+name: Generate hash-pinned dependency lockfiles
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  base-locks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+      - name: Install pinned lockfile compiler
+        run: python -m pip install "pip-tools==7.7.0"
+      - name: Compile runtime and development locks
+        run: |
+          pip-compile --upgrade --generate-hashes --allow-unsafe --resolver=backtracking --output-file requirements.lock requirements.txt
+          pip-compile --upgrade --generate-hashes --allow-unsafe --resolver=backtracking --output-file requirements-dev.lock requirements-dev.txt
+      - name: Upload base locks
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dependency-lock-base
+          path: |
+            requirements.lock
+            requirements-dev.lock
+
+  training-locks:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            suffix: linux-x86_64
+          - os: macos-15
+            suffix: macos-arm64
+          - os: macos-15-intel
+            suffix: macos-x86_64
+          - os: windows-latest
+            suffix: windows-x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+      - name: Install pinned lockfile compiler
+        run: python -m pip install "pip-tools==7.7.0"
+      - name: Compile platform-specific training lock
+        run: pip-compile --upgrade --generate-hashes --allow-unsafe --resolver=backtracking --output-file requirements-training-${{ matrix.suffix }}.lock requirements-training.txt
+      - name: Upload platform training lock
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dependency-lock-training-${{ matrix.suffix }}
+          path: requirements-training-${{ matrix.suffix }}.lock
+
+  publish-locks:
+    needs:
+      - base-locks
+      - training-locks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Download generated locks
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: dependency-lock-*
+          merge-multiple: true
+      - name: Switch installs and audits to hash-pinned locks
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          replacements = {
+              "Dockerfile": [
+                  ("COPY requirements.txt requirements.txt\nRUN pip install --no-cache-dir -r requirements.txt",
+                   "COPY requirements.lock requirements.lock\nRUN pip install --no-cache-dir --require-hashes -r requirements.lock"),
+              ],
+              ".github/workflows/tests.yml": [
+                  ("python -m pip install -r requirements-dev.txt",
+                   "python -m pip install --require-hashes -r requirements-dev.lock"),
+                  ("pip-audit -r requirements.txt", "pip-audit -r requirements.lock"),
+                  ("pip-audit -r requirements-dev.txt", "pip-audit -r requirements-dev.lock"),
+                  ("pip-audit -r requirements-training.txt",
+                   "for lock in requirements-training-*.lock; do pip-audit -r \"$lock\"; done"),
+              ],
+              ".github/workflows/security-regression.yml": [
+                  ("python -m pip install -r requirements-dev.txt",
+                   "python -m pip install --require-hashes -r requirements-dev.lock"),
+              ],
+          }
+
+          for filename, pairs in replacements.items():
+              path = Path(filename)
+              original = path.read_text(encoding="utf-8")
+              updated = original
+              for old, new in pairs:
+                  if old not in updated:
+                      raise SystemExit(f"Expected install command not found in {filename}: {old}")
+                  updated = updated.replace(old, new, 1)
+              path.write_text(updated, encoding="utf-8")
+          PY
+      - name: Open dependency-lockfile pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="security/dependency-lockfiles-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add requirements.lock requirements-dev.lock requirements-training-*.lock Dockerfile .github/workflows/tests.yml .github/workflows/security-regression.yml
+          git commit -m "Add hash-pinned Python dependency lockfiles"
+          git push origin "$branch"
+          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
+            --title "Add hash-pinned Python dependency lockfiles" \
+            --body "Adds hash-pinned runtime and development locks plus separate Linux x86_64, macOS Apple Silicon, macOS Intel, and Windows x86_64 training locks. Docker and CI install from the locks and audit each platform lock. Generated by the manually triggered lockfile workflow."
