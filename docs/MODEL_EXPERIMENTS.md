@@ -64,4 +64,4 @@ Commit metadata and small reports. Store large checkpoints, raw recordings, and 
 
 ## Current baseline state
 
-No verified theatre-domain benchmark scores are registered in this repository yet. The optional scripts/train_lora.py exists, but its presence or a reported training run alone does not establish model quality. Do not enter a result until the exact run metadata and measurements are available.
+No verified theatre-domain benchmark scores are registered in this repository yet. The optional scripts/train_lora.py exists, and the user reports a prior training run on the Acer computer. That computer is currently unavailable, so the exact run configuration, model/checkpoint identity, logs, artifacts, and measurements have not yet been recovered. Preserve the reported prior work; do not mark it as nonexistent, recreate it, or invent a run record. Register it when the local artifacts can be inspected. A completed training process alone does not establish model quality. Do not enter benchmark results until the exact metadata and measurements are available.
