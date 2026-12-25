@@ -79,6 +79,7 @@ The training script remains optional and requires GPU-specific packages:
 - [Project registry](docs/PROJECT_REGISTRY.md) — mission, platform targets, safety constraints, and canonical ownership.
 - [Integration registry](docs/INTEGRATIONS.md) — connector responsibilities, verified status, and credential rules.
 - [Model experiment protocol](docs/MODEL_EXPERIMENTS.md) — reproducible training and evaluation requirements.
+- [Research synthesis](docs/RESEARCH_SYNTHESIS.md) — cited model, dataset and task-specific research findings.
 - [Experiment tracker](experiments/README.md) — run metadata template and benchmark-results index.
 - [Coding Agent handoff](docs/CODING_AGENT_WORKFLOW.md) — repository-aware issue, branch, and PR workflow.
 - [Supabase migrations](supabase/migrations/) — version-controlled database schema history.
