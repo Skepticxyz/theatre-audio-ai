@@ -1,15 +1,29 @@
 let sessionId = null;
+let sessionToken = null;
+let apiToken = null;
+
+async function apiFetch(url, options = {}, sessionScoped = false) {
+  if (!apiToken) throw new Error("API token has not been configured.");
+  const headers = new Headers(options.headers || {});
+  headers.set("Authorization", "Bearer " + apiToken);
+  if (sessionScoped) {
+    if (!sessionToken) throw new Error("No session access token is available.");
+    headers.set("X-Session-Token", sessionToken);
+  }
+  return fetch(url, { ...options, headers });
+}
 
 const $ = (selector) => document.querySelector(selector);
 
 async function createSession() {
-  const response = await fetch("/api/session", {
+  const response = await apiFetch("/api/session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ title: "Interactive theatre session" }),
   });
   const data = await response.json();
   sessionId = data.id;
+  sessionToken = data.session_token;
   $("#status-text").textContent = `Session ${sessionId}`;
   $("#messages").innerHTML = '<div class="message assistant"><strong>Assistant</strong>Try generating an OSC fader command, an MSC cue, or a feedback notch.</div>';
 }
@@ -51,11 +65,11 @@ $("#chat-form").addEventListener("submit", async (event) => {
   if (!message || !sessionId) return;
   appendMessage("user", message);
   input.value = "";
-  const response = await fetch("/api/chat", {
+  const response = await apiFetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ session_id: sessionId, message }),
-  });
+  }, true);
   const data = await response.json();
   if (!response.ok) {
     appendMessage("assistant", data.detail || "Request failed");
@@ -83,7 +97,7 @@ function renderAnalysis(data) {
 }
 
 $("#synthetic").addEventListener("click", async () => {
-  const response = await fetch("/api/synthetic/scenario?rt60=1.2&seed=1", { method: "POST" });
+  const response = await apiFetch("/api/synthetic/scenario?rt60=1.2&seed=1", { method: "POST" });
   const data = await response.json();
   renderAnalysis(data);
 });
@@ -94,7 +108,7 @@ $("#wav").addEventListener("change", async (event) => {
   $("#status-text").textContent = `Analyzing ${file.name}`;
   const form = new FormData();
   form.append("file", file);
-  const response = await fetch("/api/acoustics/analyze", { method: "POST", body: form });
+  const response = await apiFetch("/api/acoustics/analyze", { method: "POST", body: form });
   const data = await response.json();
   if (!response.ok) {
     $("#analysis").className = "analysis";
@@ -107,14 +121,26 @@ $("#wav").addEventListener("change", async (event) => {
 
 $("#new-session").addEventListener("click", createSession);
 $("#export").addEventListener("click", () => {
-  if (sessionId) window.location.href = `/api/session/${sessionId}/export`;
+  if (!sessionId) return;
+  apiFetch("/api/session/" + sessionId + "/export", {}, true)
+    .then(async (response) => {
+      if (!response.ok) throw new Error("Session export failed.");
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = sessionId + ".json";
+      link.click();
+      URL.revokeObjectURL(url);
+    })
+    .catch((error) => { $("#status-text").textContent = error.message; });
 });
 
 async function loadDataset() {
   try {
     const [summaryResponse, rowsResponse] = await Promise.all([
-      fetch("/api/dataset/summary"),
-      fetch("/api/dataset/rows?limit=5"),
+      apiFetch("/api/dataset/summary"),
+      apiFetch("/api/dataset/rows?limit=5"),
     ]);
     const summary = await summaryResponse.json();
     const sample = await rowsResponse.json();
@@ -142,5 +168,17 @@ async function loadDataset() {
   }
 }
 
-createSession();
-loadDataset();
+async function initialize() {
+  apiToken = sessionStorage.getItem("theatreAudioApiToken");
+  if (!apiToken) {
+    apiToken = window.prompt("Enter the Theatre Audio AI API token configured by the server owner:");
+    if (!apiToken) {
+      $("#status-text").textContent = "API token required to use the prototype.";
+      return;
+    }
+    sessionStorage.setItem("theatreAudioApiToken", apiToken);
+  }
+  await Promise.all([createSession(), loadDataset()]);
+}
+
+initialize();
