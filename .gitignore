@@ -2,3 +2,7 @@
 __pycache__/
 *.py[cod]
 theatre_sessions.db
+.env
+.env.*
+!.env.example
+!.env.*.example

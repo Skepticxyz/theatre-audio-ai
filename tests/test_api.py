@@ -139,5 +139,41 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(len(result["rows"]), 5)
 
 
+    def test_osc_decode_roundtrip_and_rejects_oversized_payload(self):
+        encoded = self.client.post(
+            "/api/osc/encode",
+            json={"address": "/ch/03/mix/fader", "args": [0.75]},
+        )
+        decoded = self.client.post(
+            "/api/osc/decode",
+            json={"hex": encoded.json()["hex"]},
+        )
+        self.assertEqual(decoded.status_code, 200)
+        self.assertEqual(decoded.json()["address"], "/ch/03/mix/fader")
+
+        oversized = self.client.post(
+            "/api/osc/decode",
+            json={"hex": "00" * 2049},
+        )
+        self.assertEqual(oversized.status_code, 422)
+
+    def test_osc_decode_rejects_malformed_frame(self):
+        response = self.client.post("/api/osc/decode", json={"hex": "00000000"})
+        self.assertEqual(response.status_code, 400)
+
+    def test_eq_rejects_unbounded_or_unsafe_cuts(self):
+        too_many = self.client.post(
+            "/api/equalization/notch",
+            json={"cuts": [{"freq_hz": 1000, "gain_db": -9, "q": 8}] * 7},
+        )
+        self.assertEqual(too_many.status_code, 422)
+
+        boost = self.client.post(
+            "/api/equalization/notch",
+            json={"cuts": [{"freq_hz": 1000, "gain_db": 3, "q": 8}]},
+        )
+        self.assertEqual(boost.status_code, 422)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
