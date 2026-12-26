@@ -183,6 +183,7 @@ The API test suite also checks the WAV fixtures in `tests/fixtures/wav/`. GitHub
 - [Project registry](docs/PROJECT_REGISTRY.md) — project goals, platform targets, constraints, and ownership.
 - [Integration registry](docs/INTEGRATIONS.md) — connected services, verified status, and security boundaries.
 - [Model experiment protocol](docs/MODEL_EXPERIMENTS.md) — how to record training and evaluation runs.
+- [Production knowledge workflow](docs/PRODUCTION_KNOWLEDGE_WORKFLOW.md) — evidence, cross-department review, rights gates, and evaluation design.
 - [Offline benchmark runner](docs/BENCHMARK_RUNNER.md) — how to evaluate saved model predictions.
 - [Experiment tracker](experiments/README.md) — run metadata and benchmark result records.
 - [Coding Agent workflow](docs/CODING_AGENT_WORKFLOW.md) — structured repository task handoffs.

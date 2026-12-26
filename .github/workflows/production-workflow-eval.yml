@@ -1,0 +1,33 @@
+name: production-workflow-eval
+
+on:
+  push:
+    branches:
+      - feature/production-knowledge-workflow
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "data/production_workflow_eval.jsonl"
+      - "docs/PRODUCTION_KNOWLEDGE_WORKFLOW.md"
+      - "tests/test_production_workflow_eval.py"
+      - ".github/workflows/production-workflow-eval.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate synthetic production-workflow evaluation data
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Validate evaluation dataset schema and governance flags
+        run: python -m unittest tests.test_production_workflow_eval
