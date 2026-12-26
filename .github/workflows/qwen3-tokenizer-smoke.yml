@@ -1,0 +1,40 @@
+name: Qwen3 tokenizer-only smoke
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/check_qwen3_tokenizer.py'
+      - 'requirements-tokenizer-smoke.txt'
+      - '.github/workflows/qwen3-tokenizer-smoke.yml'
+      - 'theatre_ai/decision_v2.py'
+
+permissions:
+  contents: read
+
+jobs:
+  tokenizer:
+    # Standard hosted public-repo runner; never launch on a private repo.
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      PYTHONNOUSERSITE: '1'
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install tokenizer-only dependencies in an isolated venv
+        run: |
+          python -m venv "$RUNNER_TEMP/tokenizer-venv"
+          "$RUNNER_TEMP/tokenizer-venv/bin/python" -m pip install --no-cache-dir --only-binary=:all: -r requirements-tokenizer-smoke.txt
+          "$RUNNER_TEMP/tokenizer-venv/bin/python" -m pip check
+          "$RUNNER_TEMP/tokenizer-venv/bin/python" -m pip freeze
+      - name: Verify actual pinned tokenizer and masks
+        run: |
+          "$RUNNER_TEMP/tokenizer-venv/bin/python" scripts/check_qwen3_tokenizer.py
