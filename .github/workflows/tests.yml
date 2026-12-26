@@ -47,6 +47,10 @@ jobs:
         run: python -m unittest tests.test_benchmark
       - name: Theatre-tool baseline and integration tests
         run: python -m unittest tests.test_tool_baseline tests.test_tool_baseline_integration
+      - name: Tool-routing safety and training split tests
+        run: python -m unittest tests.test_tool_routing_safety_dataset tests.test_train_lora
+      - name: Training script syntax check
+        run: python -m py_compile scripts/train_lora.py
       - name: Core regression tests
         run: python tests/test_all.py
       - name: API tests
