@@ -1,4 +1,3 @@
-import json
 import unittest
 
 from theatre_ai.qwen_chat import QWEN3_MODEL_ID, QWEN3_REVISION, TOOL_SCHEMAS, prompt_completion
@@ -37,7 +36,8 @@ class QwenNativeSerializationTests(unittest.TestCase):
         self.assertEqual(result["prompt"].count("Set channel 27"), 1)
         self.assertIn('"name": "osc_encode"', result["completion"])
         self.assertIn('"arguments": {"address": "/ch/27/mix/fader", "args": [0.04]}', result["completion"])
-        self.assertTrue(result["completion"].endswith("<|im_end|>"))
+        self.assertTrue(result["completion"].startswith("\n{"))
+        self.assertTrue(result["completion"].endswith("\n<|im_end|>"))
         self.assertNotIn("this result is context", result["completion"])
         messages, kwargs = tokenizer.call
         self.assertEqual(messages, [{"role": "user", "content": example["messages"][0]["content"]}])

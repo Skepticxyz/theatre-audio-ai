@@ -118,9 +118,11 @@ def prompt_completion(tokenizer: Any, example: dict[str, Any]) -> dict[str, str]
     )
     if not isinstance(prompt, str) or not prompt:
         raise ValueError("tokenizer returned an empty or non-text Qwen3 prompt")
-    completion = json.dumps(
+    # The pinned Qwen3 template emits a newline before the JSON call and one
+    # after it; mirror that exact assistant-message boundary here.
+    completion = "\n" + json.dumps(
         {"name": name, "arguments": arguments},
         ensure_ascii=False,
         separators=(", ", ": "),
-    ) + "<|im_end|>"
+    ) + "\n<|im_end|>"
     return {"prompt": prompt, "completion": completion}
