@@ -24,6 +24,8 @@ Install the development dependencies and run the same test suites used by CI:
 .venv/bin/python -m unittest tests/test_api.py
 ```
 
+On Windows PowerShell, use `.venv\Scripts\python.exe` in place of `.venv/bin/python`.
+
 If a test cannot be run, say so and explain why. Do not report a test as passing unless it was actually run.
 
 ## Pull request expectations
