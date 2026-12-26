@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hardware-aware, provenance-first LoRA SFT. Install optional dependencies from requirements-training.txt."""
+"""Hardware-aware, provenance-first LoRA SFT. The held-out test split is never used for training-time evaluation. Install optional dependencies from requirements-training.txt."""
 from __future__ import annotations
 import argparse, hashlib, importlib.metadata, inspect, json, os, platform, random, subprocess, sys, time, traceback
 from datetime import datetime, timezone
