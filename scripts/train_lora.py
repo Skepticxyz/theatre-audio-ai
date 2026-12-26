@@ -76,7 +76,7 @@ def main():
                 role=m.get("role","unknown")
                 parts.append(f"<{role}>CALL "+json.dumps(m["tool_call"],sort_keys=True) if "tool_call" in m else f"<{role}>{m.get('content','')}")
             rows.append({"text":"\n".join(parts)})
-        if len(rows)<2: raise ValueError("need at least two conversation examples")
+        if len(rows)<3: raise ValueError("need at least three conversation examples")
         train_idx,validation_idx,test_idx=split_indices(len(rows),a.seed)
         train_data=Dataset.from_list([rows[i] for i in train_idx])
         validation_data=Dataset.from_list([rows[i] for i in validation_idx])
@@ -104,7 +104,8 @@ def main():
         elif device=="mps": hardware["gpu"]="Apple Metal Performance Shaders (MPS)"
         meta={"status":"running","started_at_utc":utc_now(),"ended_at_utc":None,"model_id_or_path":a.base,
               "dataset_path":str(data),"dataset_sha256":sha256_file(data),"dataset_examples":len(rows),
-              "train_examples":len(train_data),"validation_examples":len(validation_data),"test_examples":test_count,\n              "split_method":"deterministic 80/10/10 row split; held-out test excluded from training and validation",
+              "train_examples":len(train_data),"validation_examples":len(validation_data),"test_examples":test_count,
+              "split_method":"deterministic 80/10/10 row split; held-out test excluded from training and validation",
               "git_commit":git_value("rev-parse","HEAD"),"git_branch":git_value("branch","--show-current"),
               "hardware":hardware,"precision":precision,"configuration":{"epochs":a.epochs,"batch_size":a.batch_size,
               "gradient_accumulation_steps":a.gradient_accumulation_steps,"max_length":a.max_length,"seed":a.seed,
