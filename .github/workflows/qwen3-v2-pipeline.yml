@@ -1,0 +1,43 @@
+name: Qwen3 v2 pipeline dry run
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/validate_training_v2.py'
+      - 'tests/test_training_v2_pipeline.py'
+      - 'scripts/check_qwen3_tokenizer.py'
+      - 'theatre_ai/decision_v2.py'
+      - 'requirements-tokenizer-smoke.txt'
+      - '.github/workflows/qwen3-v2-pipeline.yml'
+permissions:
+  contents: read
+jobs:
+  cpu-loader:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      PYTHONNOUSERSITE: '1'
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+      CUDA_VISIBLE_DEVICES: ''
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Check data gate before optional ML imports
+        run: python -m unittest discover -s tests -p 'test_training_v2_pipeline.py' -v
+      - name: Install CPU loader and pinned tokenizer in isolated venv
+        run: |
+          python -m venv "$RUNNER_TEMP/v2-loader"
+          "$RUNNER_TEMP/v2-loader/bin/python" -m pip install --no-cache-dir --only-binary=:all: -r requirements-tokenizer-smoke.txt
+          "$RUNNER_TEMP/v2-loader/bin/python" -m pip install --no-cache-dir --only-binary=:all: torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/v2-loader/bin/python" -m pip check
+          "$RUNNER_TEMP/v2-loader/bin/python" -m pip freeze
+      - name: Verify tokenizer, exact JSON targets, CPU tensors and masks
+        run: |
+          "$RUNNER_TEMP/v2-loader/bin/python" scripts/validate_training_v2.py --self-test
