@@ -1,12 +1,14 @@
 # Theatre Audio AI
 
-**An open-source experiment exploring how AI and practical software tools can support theatre sound teams.**
+**A public software experiment exploring how AI and practical tools can support theatre sound teams.**
 
 Theatre Audio AI is a local-first project for people who work in theatre sound, live audio, and production. It brings together audio-analysis tools, acoustic calculations, show-control message previews, and research into AI models that could help with technical theatre work.
 
 The goal is to make specialist audio work easier to understand and support — without letting an AI system take control of a live show.
 
 > **Project status:** This is an experimental prototype, not a finished AI assistant. Several useful software tools already work, but a trained model has not yet been integrated and verified as a reliable theatre-audio assistant.
+>
+> **License status:** This repository currently has no LICENSE file. Public visibility on GitHub does not automatically grant permission to reuse, modify, or redistribute the code. A project license still needs to be selected. Third-party models, datasets, recordings, and research assets also require separate rights checks.
 
 ## Who is this for?
 
@@ -63,7 +65,9 @@ The core application is intended for desktop computers, including macOS Apple Si
 
 ### Run with Python
 
-From a terminal:
+The API requires a secret bearer token of at least 32 characters. The browser asks for this token when the page opens. Generate one before starting the server, and keep it private.
+
+**macOS / Linux (Bash or zsh):**
 
 ```bash
 git clone https://github.com/Skepticxyz/theatre-audio-ai.git
@@ -71,10 +75,30 @@ cd theatre-audio-ai
 
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
+
+export THEATRE_AUDIO_API_TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+printf 'Copy this token into the browser prompt: %s\n' "$THEATRE_AUDIO_API_TOKEN"
+
 .venv/bin/python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Then open [http://127.0.0.1:8000](http://127.0.0.1:8000) in your browser.
+**Windows (PowerShell):**
+
+```powershell
+git clone https://github.com/Skepticxyz/theatre-audio-ai.git
+Set-Location theatre-audio-ai
+
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+$env:THEATRE_AUDIO_API_TOKEN = (python -c "import secrets; print(secrets.token_urlsafe(32))")
+Write-Output "Copy this token into the browser prompt:"
+Write-Output $env:THEATRE_AUDIO_API_TOKEN
+
+.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000) and paste the generated token when prompted.
 
 To stop the local server, return to the terminal and press `Ctrl+C`.
 
@@ -82,11 +106,23 @@ To stop the local server, return to the terminal and press `Ctrl+C`.
 
 If Docker is installed:
 
+Create a local `.env` file containing a fresh token:
+
 ```bash
+python3 -c "import secrets; print('THEATRE_AUDIO_API_TOKEN=' + secrets.token_urlsafe(32))" > .env
 docker compose up --build
 ```
 
-Then open [http://127.0.0.1:8000](http://127.0.0.1:8000).
+On Windows PowerShell:
+
+```powershell
+Set-Content .env (python -c "import secrets; print('THEATRE_AUDIO_API_TOKEN=' + secrets.token_urlsafe(32))")
+docker compose up --build
+```
+
+The `.env` file is ignored by Git. To retrieve the token for the browser prompt, run `cat .env` (macOS/Linux) or `Get-Content .env` (PowerShell), then copy the value after `THEATRE_AUDIO_API_TOKEN=`.
+
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000) and paste the token when prompted.
 
 ## How the project is put together
 
@@ -102,6 +138,8 @@ The design keeps calculations, protocol formatting, and safety checks in ordinar
 ## API reference
 
 When the application is running, its interactive API documentation is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+
+Every `/api/` route requires an `Authorization: Bearer <token>` header using the `THEATRE_AUDIO_API_TOKEN` configured on the server. The browser interface asks for this token at startup. Session-specific routes such as `GET /api/session/{id}` also require the `X-Session-Token` returned when that session is created. Do not publish or commit either token.
 
 | Endpoint | What it does |
 |---|---|
@@ -120,12 +158,16 @@ When the application is running, its interactive API documentation is available 
 
 ## Run the tests
 
+Install the development dependencies, then run the same three test suites used by GitHub Actions:
+
 ```bash
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m unittest tests.test_benchmark
 .venv/bin/python tests/test_all.py
 .venv/bin/python -m unittest tests/test_api.py
 ```
 
-The API test suite also checks the WAV fixtures in `tests/fixtures/wav/`.
+The API test suite also checks the WAV fixtures in `tests/fixtures/wav/`. GitHub Actions additionally runs dependency and secret scans; the checks on a pull request are the authoritative result for that commit.
 
 ## Project documentation
 
@@ -144,6 +186,7 @@ The API test suite also checks the WAV fixtures in `tests/fixtures/wav/`.
 - [Experiment tracker](experiments/README.md) — run metadata and benchmark result records.
 - [Coding Agent workflow](docs/CODING_AGENT_WORKFLOW.md) — structured repository task handoffs.
 - [Research synthesis](docs/RESEARCH_SYNTHESIS.md) — research findings and their sources.
+- [Security policy](SECURITY.md) — how to report a security concern.
 - [Database migrations](supabase/migrations/) — version-controlled database schema changes.
 
 ## Important limitations
