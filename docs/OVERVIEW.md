@@ -2,11 +2,13 @@
 
 ## Theatre Audio AI in plain language
 
-Theatre Audio AI is an open-source software experiment about making technical theatre audio work easier to understand and support.
+Theatre Audio AI is a public software experiment about making technical theatre audio work easier to understand and support.
 
 The project explores how ordinary software, audio analysis, and eventually AI models could help theatre sound teams with tasks such as understanding audio problems, working with acoustic information, organizing technical knowledge, and preparing show-control data for a person to review.
 
 It is being developed with input from practical theatre and live-audio workflows. The aim is not to replace sound engineers, automate artistic decisions, or run a show without people.
+
+**License status:** The repository does not currently contain a `LICENSE` file. Until a license is selected and added, do not assume that public access grants permission to reuse, modify, or redistribute the code. Data, recordings, model weights, and research materials each need their own rights and license checks.
 
 ## The problem it is exploring
 
@@ -40,6 +42,8 @@ A reported earlier training run still needs its original checkpoint, configurati
 ## Desktop-first and local-first
 
 The core application is intended for computers, including macOS Apple Silicon and x86-based desktop systems. The current product scope does not include iOS or Android applications.
+
+The API is protected by a server-configured bearer token (`THEATRE_AUDIO_API_TOKEN`, at least 32 characters). The browser asks for this token when the interface starts. Session-specific read and chat operations also use a session token returned when a session is created.
 
 Local-first means the basic application is designed to run on the user's own computer rather than requiring a paid cloud AI service for every request. Optional research or deployment integrations may exist, but they are not required to understand the prototype.
 
