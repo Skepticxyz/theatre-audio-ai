@@ -146,7 +146,8 @@ Every `/api/` route requires an `Authorization: Bearer <token>` header using the
 |---|---|
 | `POST /api/session` | Create a session |
 | `GET /api/session/{id}` | Read a session |
-| `POST /api/chat` | Process a supported command |
+| `POST /api/chat` | Process a supported legacy v1 preview command |
+| `POST /api/decision/v2` | Validate an experimental offline decision and bounded documentation note (no model or transmission) |
 | `POST /api/acoustics/analyze` | Analyze a WAV upload |
 | `POST /api/synthetic/scenario` | Create a synthetic room scenario |
 | `POST /api/osc/encode` | Build and validate an OSC message preview |
@@ -185,6 +186,7 @@ The API test suite also checks the WAV fixtures in `tests/fixtures/wav/`. GitHub
 - [Model experiment protocol](docs/MODEL_EXPERIMENTS.md) — how to record training and evaluation runs.
 - [Model candidate shortlist](docs/MODEL_CANDIDATES.md) — provisional research leads; verify exact licenses and checkpoints before use.
 - [Acer training recovery](docs/ACER_TRAINING_RECOVERY.md) — recover the reported Qwen3-0.6B run without inventing missing details.
+- [Offline decision contract v2](docs/OFFLINE_DECISION_CONTRACT_V2.md) — experimental deterministic offline gate; separate from legacy previews and model evaluation.
 - [Tool-routing safety evaluation](docs/TOOL_ROUTING_SAFETY_EVAL.md) — synthetic, evaluation-only refusal and ambiguity cases.
 - [Production knowledge workflow](docs/PRODUCTION_KNOWLEDGE_WORKFLOW.md) — evidence, cross-department review, rights gates, and evaluation design.
 - [Offline benchmark runner](docs/BENCHMARK_RUNNER.md) — how to evaluate saved model predictions.
