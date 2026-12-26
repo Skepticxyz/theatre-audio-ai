@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hardware-aware, provenance-first LoRA SFT. The held-out test split is never used for training-time evaluation. Install optional dependencies from requirements-training.txt."""
+"""Experimental LoRA SFT scaffolding. Uses project-specific serialization, not a validated model chat template. Install optional dependencies from requirements-training.txt."""
 from __future__ import annotations
 import argparse, hashlib, importlib.metadata, inspect, json, os, platform, random, subprocess, sys, time, traceback
 from datetime import datetime, timezone
@@ -86,7 +86,7 @@ def main():
         cfg={"output_dir":str(out),"per_device_train_batch_size":a.batch_size,"per_device_eval_batch_size":1,
              "gradient_accumulation_steps":a.gradient_accumulation_steps,"learning_rate":1e-4,"num_train_epochs":a.epochs,
              "bf16":precision=="bf16","fp16":precision=="fp16","max_length":a.max_length,"logging_steps":10,
-             "eval_strategy":"steps","eval_steps":100,"save_strategy":"steps","save_steps":200,
+             "eval_strategy":"epoch","save_strategy":"epoch",
              "dataset_text_field":"text","report_to":[],"seed":a.seed}
         cfg_sig=inspect.signature(SFTConfig.__init__).parameters
         if "use_cpu" in cfg_sig: cfg["use_cpu"]=device=="cpu"
@@ -105,7 +105,7 @@ def main():
         meta={"status":"running","started_at_utc":utc_now(),"ended_at_utc":None,"model_id_or_path":a.base,
               "dataset_path":str(data),"dataset_sha256":sha256_file(data),"dataset_examples":len(rows),
               "train_examples":len(train_data),"validation_examples":len(validation_data),"test_examples":test_count,
-              "split_method":"deterministic 80/10/10 row split; held-out test excluded from training and validation",
+              "split_method":"deterministic 80/10/10 row split; held-out test excluded from training and validation",\n              "train_indices":train_idx,"validation_indices":validation_idx,"test_indices":test_idx,\n              "serialization":"project-specific role markers and JSON tool-call payloads; model-specific tokenizer chat template and native tool-call format not validated",
               "git_commit":git_value("rev-parse","HEAD"),"git_branch":git_value("branch","--show-current"),
               "hardware":hardware,"precision":precision,"configuration":{"epochs":a.epochs,"batch_size":a.batch_size,
               "gradient_accumulation_steps":a.gradient_accumulation_steps,"max_length":a.max_length,"seed":a.seed,
