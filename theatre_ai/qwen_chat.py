@@ -10,7 +10,7 @@ import json
 from typing import Any
 
 QWEN3_MODEL_ID = "Qwen/Qwen3-0.6B"
-QWEN3_REVISION = "c1899de289a04d12100db370d81485cdf75e47ca"
+QWEN3_REVISION = "c1899de289a04d12100db370d81485cdf75e47ca"  # pragma: allowlist secret (public Hugging Face commit SHA)
 
 TOOL_SCHEMAS: list[dict[str, Any]] = [
     {
