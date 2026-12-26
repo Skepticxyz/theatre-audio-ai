@@ -27,6 +27,7 @@ The current prototype includes:
 - **Show-control message previews:** build and inspect OSC and MIDI Show Control (MSC) messages without sending them to equipment.
 - **Session tools:** create, inspect, and export session data as JSON.
 - **A sample dataset:** inspect summaries and paginated samples from a 5,000-row virtual theatre dataset. It is synthetic, not a collection of real performers or production records.
+- **Dataset limitation:** the current synthetic dataset has no actor-identity field, so it cannot support actor-disjoint or performer-generalization claims without adding identity metadata and grouped evaluation splits.
 - **Developer interfaces:** use the FastAPI backend and its documented endpoints.
 
 The chat interface currently uses a **deterministic command parser** for a limited set of requests. It is not yet a fully integrated large language model.
