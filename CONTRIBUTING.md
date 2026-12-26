@@ -15,9 +15,11 @@ You do not need to be an expert in every part of the project. Please explain you
 
 The current prototype uses Python. The root README explains how to create a virtual environment, install the application dependencies, and run the local server.
 
-Run the documented test commands before submitting a change:
+Install the development dependencies and run the same test suites used by CI:
 
 ```bash
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m unittest tests.test_benchmark
 .venv/bin/python tests/test_all.py
 .venv/bin/python -m unittest tests/test_api.py
 ```
@@ -37,6 +39,10 @@ A good pull request should:
 - Separate verified behavior from assumptions and future plans.
 
 Use a feature branch and open a pull request. Do not merge or deploy a change without the repository owner's explicit approval.
+
+## License and reuse
+
+The repository currently has no `LICENSE` file. Do not assume that public visibility grants permission to reuse, modify, or redistribute project code. Before contributing third-party code, audio, datasets, model weights, or documentation, verify the exact license and any attribution, performer, recording, or commercial-use restrictions. A project license must be selected by the repository owner; contributors should not add one on their own.
 
 ## Safety and data rules
 
