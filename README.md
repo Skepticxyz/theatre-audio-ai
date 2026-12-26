@@ -40,7 +40,7 @@ The chat interface currently uses a **deterministic command parser** for a limit
 - Improving workflows for sound engineers and production teams.
 - Expanding documentation and examples based on verified capabilities.
 
-The optional training script and benchmark tools are research infrastructure. Their presence does not mean a model has been successfully trained, integrated, or shown to perform well. The LoRA script currently uses project-specific message serialization, not a validated model-specific tokenizer chat template or native tool-call schema; it is not ready for production tool-calling training until that format is implemented and tested for the selected checkpoint. See the [model experiment protocol](docs/MODEL_EXPERIMENTS.md) for how results must be recorded.
+The optional training script and benchmark tools are research infrastructure. Their presence does not mean a model has been successfully trained, integrated, or shown to perform well. The experimental SFT path now has a Qwen3-specific adapter that uses the official tokenizer chat template, explicit JSON Schema tool definitions, completion-only loss, and the deterministic baseline's shared dataset split. It is still unvalidated on a real checkpoint and has not been used to train or evaluate a model. See the [model experiment protocol](docs/MODEL_EXPERIMENTS.md) for limitations and required checks.
 
 ## Safety comes first
 
@@ -159,11 +159,12 @@ Every `/api/` route requires an `Authorization: Bearer <token>` header using the
 
 ## Run the tests
 
-Install the development dependencies, then run the same three test suites used by GitHub Actions:
+Install the development dependencies, then run the quick local regression suites below. GitHub Actions runs these plus dedicated safety, Qwen serialization, training-split, research-inference, feedback, equipment, diagnostics, and integration tests:
 
 ```bash
 .venv/bin/python -m pip install -r requirements-dev.txt
-.venv/bin/python -m unittest tests.test_benchmark
+.venv/bin/python -m unittest tests.test_benchmark tests.test_qwen_chat tests.test_train_lora
+.venv/bin/python -m unittest tests.test_research_inference tests.test_feedback tests.test_equipment tests.test_diagnostics
 .venv/bin/python tests/test_all.py
 .venv/bin/python -m unittest tests/test_api.py
 ```
@@ -183,6 +184,7 @@ The API test suite also checks the WAV fixtures in `tests/fixtures/wav/`. GitHub
 - [Project registry](docs/PROJECT_REGISTRY.md) — project goals, platform targets, constraints, and ownership.
 - [Integration registry](docs/INTEGRATIONS.md) — connected services, verified status, and security boundaries.
 - [Model experiment protocol](docs/MODEL_EXPERIMENTS.md) — how to record training and evaluation runs.
+- [Qwen3 SFT adapter](theatre_ai/qwen_chat.py) — native prompt/completion serialization and tool schemas.
 - [Model candidate shortlist](docs/MODEL_CANDIDATES.md) — provisional research leads; verify exact licenses and checkpoints before use.
 - [Acer training recovery](docs/ACER_TRAINING_RECOVERY.md) — recover the reported Qwen3-0.6B run without inventing missing details.
 - [Tool-routing safety evaluation](docs/TOOL_ROUTING_SAFETY_EVAL.md) — synthetic, evaluation-only refusal and ambiguity cases.
