@@ -15,10 +15,13 @@ Last verified: 2026-12-25
 
 Build a zero-cost-first, local-first, domain-specific assistant for live-theatre audio work. The system should help operators research equipment, reason about acoustics, inspect audio, organize datasets and model experiments, and prepare validated show-control data.
 
+The intended users include theatre sound professionals, developers, students, educators, and collaborators. The product should explain specialist workflows clearly without hiding technical detail from developers.
+
 ## Platform and hardware targets
 
-- User-facing clients: iPhone, Android, and desktop/browser.
-- Core engine: macOS Apple Silicon and x86 desktop systems. Mobile devices are clients; do not assume the core engine runs natively on iOS or Android.
+- Product target: desktop computers only for the current scope.
+- Supported development targets: macOS Apple Silicon and x86-based desktop systems.
+- iOS and Android applications are not current product targets. Do not describe phones or tablets as supported product clients.
 - Apple Silicon test target: M4 MacBook Pro, 16 GB unified memory.
 - x86/Windows test target: Ryzen 5 2600, 16 GB DDR4-3133, NVIDIA GTX 1660 6 GB.
 
@@ -36,12 +39,12 @@ Build a zero-cost-first, local-first, domain-specific assistant for live-theatre
 
 | Workstream | Scope | Current record |
 |---|---|---|
-| Prototype and deterministic engine | FastAPI/browser app, acoustic calculations, OSC/MSC previews, session export | Existing implementation in repository |
+| Prototype and deterministic engine | Desktop browser app, FastAPI backend, acoustic calculations, OSC/MSC previews, session export | Existing implementation in repository |
 | Model research and selection | Open-weight language/audio models and local inference | Research candidates identified; no winner validated |
 | Dataset governance | Rights, provenance, labels, leakage-resistant splits | Registry schema exists; records still require verification |
 | Training and adaptation | Optional LoRA/SFT experiments | Optional training script exists; run success does not prove model quality |
 | Evaluation and benchmarks | Reproducible quality, latency, memory, throughput, safety metrics | Tracking templates added; baseline measurements pending |
-| Product UX | iPhone, Android, desktop operator workflows | Figma file created; canvas still needs screens |
+| Product UX | Desktop workflows for theatre audio operators and production teams | Figma file created; canvas still needs screens |
 
 ## Repository map
 
@@ -49,7 +52,7 @@ Build a zero-cost-first, local-first, domain-specific assistant for live-theatre
 - tests/: regression and API tests.
 - scripts/train_lora.py: optional LoRA supervised fine-tuning entry point.
 - data/: dataset-related assets; do not commit restricted audio or private recordings.
-- docs/: research notes, integration contract, project registry, experiment protocol.
+- docs/: research notes, integration contract, project registry, experiment protocol, and user-facing guides.
 - supabase/migrations/: version-controlled database schema history.
 
 ## Canonical ownership
