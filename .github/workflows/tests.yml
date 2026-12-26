@@ -45,8 +45,8 @@ jobs:
           PY
       - name: Benchmark runner tests
         run: python -m unittest tests.test_benchmark
-      - name: Tool-routing safety dataset tests
-        run: python -m unittest tests.test_tool_routing_safety_dataset
+      - name: Tool-routing safety and training split tests
+        run: python -m unittest tests.test_tool_routing_safety_dataset tests.test_train_lora
       - name: Training script syntax check
         run: python -m py_compile scripts/train_lora.py
       - name: Core regression tests

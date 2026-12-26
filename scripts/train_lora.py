@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hardware-aware, provenance-first LoRA SFT. Install optional dependencies from requirements-training.txt."""
 from __future__ import annotations
-import argparse, hashlib, importlib.metadata, inspect, json, os, platform, subprocess, sys, time, traceback
+import argparse, hashlib, importlib.metadata, inspect, json, os, platform, random, subprocess, sys, time, traceback
 from datetime import datetime, timezone
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
@@ -20,6 +20,18 @@ def total_memory_mb():
 def version(name):
     try: return importlib.metadata.version(name)
     except importlib.metadata.PackageNotFoundError: return None
+def split_indices(example_count,seed):
+    """Create deterministic, disjoint 80/10/10 train/validation/test row indices."""
+    if example_count < 3: raise ValueError("need at least three conversation examples")
+    indices=list(range(example_count))
+    random.Random(seed).shuffle(indices)
+    validation_count=max(1,round(example_count*0.1))
+    test_count=max(1,round(example_count*0.1))
+    if validation_count+test_count>=example_count: raise ValueError("not enough examples for train/validation/test split")
+    test_indices=indices[:test_count]
+    validation_indices=indices[test_count:test_count+validation_count]
+    train_indices=indices[test_count+validation_count:]
+    return train_indices,validation_indices,test_indices
 def choose_device(torch,requested):
     if requested=="auto":
         if torch.cuda.is_available(): return "cuda"
@@ -65,19 +77,23 @@ def main():
                 parts.append(f"<{role}>CALL "+json.dumps(m["tool_call"],sort_keys=True) if "tool_call" in m else f"<{role}>{m.get('content','')}")
             rows.append({"text":"\n".join(parts)})
         if len(rows)<2: raise ValueError("need at least two conversation examples")
-        ds=Dataset.from_list(rows).train_test_split(test_size=0.05,seed=a.seed)
+        train_idx,validation_idx,test_idx=split_indices(len(rows),a.seed)
+        train_data=Dataset.from_list([rows[i] for i in train_idx])
+        validation_data=Dataset.from_list([rows[i] for i in validation_idx])
+        # Held-out test rows are deliberately never passed to the trainer.
+        test_count=len(test_idx)
         lora=LoraConfig(r=16,lora_alpha=32,lora_dropout=0.05,task_type="CAUSAL_LM",target_modules=["q_proj","k_proj","v_proj","o_proj","gate_proj","up_proj","down_proj"])
         cfg={"output_dir":str(out),"per_device_train_batch_size":a.batch_size,"per_device_eval_batch_size":1,
              "gradient_accumulation_steps":a.gradient_accumulation_steps,"learning_rate":1e-4,"num_train_epochs":a.epochs,
              "bf16":precision=="bf16","fp16":precision=="fp16","max_length":a.max_length,"logging_steps":10,
-             "eval_strategy":"steps","eval_steps":100,"save_strategy":"steps","save_steps":200,"save_total_limit":2,
+             "eval_strategy":"steps","eval_steps":100,"save_strategy":"steps","save_steps":200,
              "dataset_text_field":"text","report_to":[],"seed":a.seed}
         cfg_sig=inspect.signature(SFTConfig.__init__).parameters
         if "use_cpu" in cfg_sig: cfg["use_cpu"]=device=="cpu"
         if "max_length" not in cfg_sig and "max_seq_length" in cfg_sig: cfg["max_seq_length"]=cfg.pop("max_length")
         config=SFTConfig(**{k:v for k,v in cfg.items() if k in cfg_sig})
         trainer_sig=inspect.signature(SFTTrainer.__init__).parameters
-        kwargs={"model":a.base,"args":config,"train_dataset":ds["train"],"eval_dataset":ds["test"],"peft_config":lora}
+        kwargs={"model":a.base,"args":config,"train_dataset":train_data,"eval_dataset":validation_data,"peft_config":lora}
         if "dataset_text_field" in trainer_sig: kwargs["dataset_text_field"]="text"
         elif "dataset_text_field" not in cfg_sig: raise RuntimeError("Installed TRL exposes no dataset_text_field setting")
         if "max_length" not in cfg_sig and "max_seq_length" in trainer_sig: kwargs["max_seq_length"]=a.max_length
@@ -88,7 +104,7 @@ def main():
         elif device=="mps": hardware["gpu"]="Apple Metal Performance Shaders (MPS)"
         meta={"status":"running","started_at_utc":utc_now(),"ended_at_utc":None,"model_id_or_path":a.base,
               "dataset_path":str(data),"dataset_sha256":sha256_file(data),"dataset_examples":len(rows),
-              "train_examples":len(ds["train"]),"validation_examples":len(ds["test"]),
+              "train_examples":len(train_data),"validation_examples":len(validation_data),"test_examples":test_count,\n              "split_method":"deterministic 80/10/10 row split; held-out test excluded from training and validation",
               "git_commit":git_value("rev-parse","HEAD"),"git_branch":git_value("branch","--show-current"),
               "hardware":hardware,"precision":precision,"configuration":{"epochs":a.epochs,"batch_size":a.batch_size,
               "gradient_accumulation_steps":a.gradient_accumulation_steps,"max_length":a.max_length,"seed":a.seed,
