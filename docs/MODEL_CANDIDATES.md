@@ -13,7 +13,7 @@
 
 Record exact upstream ID and immutable revision, retrieval date, parameter count, architecture, tokenizer, context window, chat/tool format, license text and model-card restrictions, runtime/version, quantization, OS, CPU/GPU, RAM/VRAM, load time, tokens/sec, peak memory, intended task, safety/rejection results, benchmark artifacts, and decision status.
 
-License status for every row above is **unverified** until the exact checkpoint and revision are reviewed. Parameter counts are approximate family identifiers, not a substitute for inspecting the selected model config.
+License status for Qwen3-0.6B is verified from the official Hugging Face model metadata, which declares Apache-2.0; the other rows remain **unverified** until their exact checkpoints and revisions are reviewed. The pinned Qwen3 revision is a current upstream candidate reference, not evidence of the exact Acer run revision. Parameter counts are approximate family identifiers, not a substitute for inspecting the selected model config.
 
 ## Experiment order
 
