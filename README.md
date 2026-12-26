@@ -183,6 +183,9 @@ The API test suite also checks the WAV fixtures in `tests/fixtures/wav/`. GitHub
 - [Project registry](docs/PROJECT_REGISTRY.md) — project goals, platform targets, constraints, and ownership.
 - [Integration registry](docs/INTEGRATIONS.md) — connected services, verified status, and security boundaries.
 - [Model experiment protocol](docs/MODEL_EXPERIMENTS.md) — how to record training and evaluation runs.
+- [Model candidate shortlist](docs/MODEL_CANDIDATES.md) — provisional research leads; verify exact licenses and checkpoints before use.
+- [Acer training recovery](docs/ACER_TRAINING_RECOVERY.md) — recover the reported Qwen3-0.6B run without inventing missing details.
+- [Tool-routing safety evaluation](docs/TOOL_ROUTING_SAFETY_EVAL.md) — synthetic, evaluation-only refusal and ambiguity cases.
 - [Production knowledge workflow](docs/PRODUCTION_KNOWLEDGE_WORKFLOW.md) — evidence, cross-department review, rights gates, and evaluation design.
 - [Offline benchmark runner](docs/BENCHMARK_RUNNER.md) — how to evaluate saved model predictions.
 - [Experiment tracker](experiments/README.md) — run metadata and benchmark result records.

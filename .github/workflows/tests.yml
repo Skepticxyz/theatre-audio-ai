@@ -47,6 +47,10 @@ jobs:
         run: python -m unittest tests.test_benchmark
       - name: Temporal feedback screening tests
         run: python -m unittest tests.test_feedback
+      - name: Tool-routing safety and training split tests
+        run: python -m unittest tests.test_tool_routing_safety_dataset tests.test_train_lora
+      - name: Training script syntax check
+        run: python -m py_compile scripts/train_lora.py
       - name: Equipment profile and signal-flow tests
         run: python -m unittest tests.test_equipment
       - name: Offline programme-audio diagnostics tests
