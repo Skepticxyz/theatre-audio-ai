@@ -16,6 +16,19 @@ class TemporalPersistenceTests(unittest.TestCase):
         self.assertEqual(scores.shape, (3, 65))
         np.testing.assert_allclose(scores, 1.0, atol=1e-12)
 
+    def test_prefix_sum_scores_match_direct_window_reference(self):
+        rng = np.random.default_rng(23)
+        magnitudes = rng.random((4, 48))
+        window_frames = 9
+        windows = np.lib.stride_tricks.sliding_window_view(
+            magnitudes, window_shape=window_frames, axis=1
+        )
+        norm2 = np.sqrt(np.sum(np.square(windows), axis=-1))
+        norm4 = np.power(np.sum(np.power(windows, 4), axis=-1), 0.25)
+        expected = (norm2 / norm4 - 1.0) / (window_frames ** 0.25 - 1.0)
+        actual = ninos2t_persistence_scores(magnitudes, window_frames=window_frames)
+        np.testing.assert_allclose(actual, np.clip(expected, 0.0, 1.0), atol=1e-12)
+
     def test_single_frame_transient_scores_zero(self):
         magnitudes = np.zeros((1, 32), dtype=float)
         magnitudes[0, 15] = 1.0
