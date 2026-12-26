@@ -57,7 +57,7 @@ The core application is intended for desktop computers, including macOS Apple Si
 
 ### Requirements
 
-- Python 3.10 or newer is recommended.
+- Python 3.11 is the version used by the repository's continuous-integration tests.
 - Git, if you want to clone the repository.
 - Docker is optional.
 
