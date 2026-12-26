@@ -1,0 +1,6 @@
+# Tokenizer-only CI: exact primary versions. No torch, TRL, PEFT or model weights.
+# Transformers version matches the archived Acer inference manifest.
+transformers==5.27.1
+tokenizers==0.23.1
+huggingface-hub==2.4.0
+Jinja2==3.1.6
