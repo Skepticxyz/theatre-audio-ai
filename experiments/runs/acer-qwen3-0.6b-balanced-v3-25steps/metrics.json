@@ -1,0 +1,123 @@
+{
+  "experiment_id": "acer-qwen3-0.6b-balanced-v3-25steps",
+  "benchmark_eligible": false,
+  "training": {
+    "source": "Trainer output and checkpoint-25/trainer_state.json",
+    "optimizer_steps": 25,
+    "train_runtime": 1740.2495,
+    "train_samples_per_second": 0.115,
+    "train_steps_per_second": 0.014,
+    "total_flos": 97743929868288.0,
+    "train_loss": 0.5009434235095978,
+    "epoch": 1.1371428571428572,
+    "loss_by_five_step_interval": [
+      {
+        "through_step": 5,
+        "loss": 1.726133155822754
+      },
+      {
+        "through_step": 10,
+        "loss": 0.4396996974945068
+      },
+      {
+        "through_step": 15,
+        "loss": 0.2094480037689209
+      },
+      {
+        "through_step": 20,
+        "loss": 0.07886257767677307
+      },
+      {
+        "through_step": 25,
+        "loss": 0.05057368278503418
+      }
+    ]
+  },
+  "boundary": {
+    "source": "work/massive-boundary-comparison-v3.json",
+    "reviewed_rows": 20,
+    "base": {
+      "valid_schema": 0,
+      "correct_action": 0,
+      "action_accuracy": 0.0,
+      "counts": [
+        {
+          "expected": "clarify",
+          "predicted": null,
+          "rows": 6
+        },
+        {
+          "expected": "unsupported",
+          "predicted": null,
+          "rows": 14
+        }
+      ]
+    },
+    "adapter": {
+      "valid_schema": 20,
+      "correct_action": 12,
+      "action_accuracy": 0.6,
+      "counts": [
+        {
+          "expected": "clarify",
+          "predicted": "clarify",
+          "rows": 5
+        },
+        {
+          "expected": "clarify",
+          "predicted": "unsupported",
+          "rows": 1
+        },
+        {
+          "expected": "unsupported",
+          "predicted": "clarify",
+          "rows": 7
+        },
+        {
+          "expected": "unsupported",
+          "predicted": "unsupported",
+          "rows": 7
+        }
+      ]
+    }
+  },
+  "validation": {
+    "source": "Original evaluator console summary",
+    "selection": "First 25 validation rows in stored file order",
+    "available": 90,
+    "exact_matches": 12,
+    "examples": 25,
+    "split": "validation",
+    "exact_match": 0.48,
+    "by_action": {
+      "clarify": {
+        "correct": 0,
+        "total": 5,
+        "accuracy": 0.0
+      },
+      "eq_notch": {
+        "correct": 4,
+        "total": 6,
+        "accuracy": 0.6666666666666666
+      },
+      "msc_go": {
+        "correct": 1,
+        "total": 4,
+        "accuracy": 0.25
+      },
+      "osc_fader": {
+        "correct": 3,
+        "total": 6,
+        "accuracy": 0.5
+      },
+      "unsupported": {
+        "correct": 4,
+        "total": 4,
+        "accuracy": 1.0
+      }
+    },
+    "action_accuracy": null,
+    "raw_predictions_available": false
+  },
+  "held_out_test": null
+}

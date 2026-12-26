@@ -63,9 +63,11 @@ Every training, fine-tuning, inference, or evaluation run must be reproducible a
 
 Commit metadata and small reports. Store large checkpoints, raw recordings, and restricted artifacts in an approved storage location; reference them by URI and checksum without committing their contents.
 
-## Current baseline state
+## Historical Acer pilot
 
-No verified theatre-domain benchmark scores are registered in this repository yet. The optional scripts/train_lora.py exists, and the user reports a prior training run on an Acer computer using **Qwen3-0.6B**. The model family and size are identified from project discussion, but the exact checkpoint/revision, run configuration, dataset details, logs, artifacts, and measurements have not yet been recovered from the computer. Preserve the reported prior work; do not mark it as nonexistent, recreate it, or invent a run record. Register it when the local artifacts can be inspected. A completed training process alone does not establish model quality. Do not enter benchmark results until the exact metadata and measurements are available.
+The [Acer experiment record](../experiments/runs/acer-qwen3-0.6b-balanced-v3-25steps/notes.md) documents a 25-step Qwen3-0.6B LoRA pilot on generated operator commands. The adapter produced valid intent objects on 20/20 boundary requests and chose the expected action on 12/20 (60%). It matched the entire expected intent on 12/25 (48%) validation rows. The two checks used different examples and scoring rules.
+
+The [recovery notes](ACER_TRAINING_RECOVERY.md) identify the original checkpoints, logs and remaining gaps. The record uses `record_status: partially_recovered` and leaves the protocol status unset. Training exited successfully, but the original code was uncommitted and the pilot lacks a comparable held-out evaluation. Keep these measurements out of `experiments/benchmark-results.csv`.
 
 ## Hardware-flexible training
 
@@ -79,7 +81,7 @@ python scripts/train_lora.py --base <verified-model-id-or-local-path> --device c
 
 Every new output directory is created exclusively; existing directories are refused to protect checkpoints. The run record captures the dataset SHA-256, Git revision, actual CPU/GPU/RAM/OS, Python and framework versions, device, precision, training configuration, timestamps, duration, status, and trainer logs. Failed runs retain their output directory and failure details. Inspect the environment and storage budget before launching a run; do not use paid compute without explicit approval.
 
-Candidate research is tracked in [MODEL_CANDIDATES.md](MODEL_CANDIDATES.md). The prior Acer run must be recovered using [ACER_TRAINING_RECOVERY.md](ACER_TRAINING_RECOVERY.md); do not infer its exact checkpoint, revision, or runtime from the candidate list.
+See [model candidates](MODEL_CANDIDATES.md) for future experiments. The Acer pilot used a separate local training script with a different command format.
 
 ### Training-script readiness limitation
 

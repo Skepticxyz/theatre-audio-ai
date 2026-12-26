@@ -1,0 +1,139 @@
+{
+  "experiment_id": "acer-qwen3-0.6b-balanced-v3-25steps",
+  "record_status": "partially_recovered",
+  "status": null,
+  "recovered_at_utc": "2026-12-26T18:59:01Z",
+  "timestamps": {
+    "training_date_utc": "2026-12-24",
+    "started_at_utc": null,
+    "completed_at_utc": null
+  },
+  "source": {
+    "repository": "Skepticxyz/theatre-audio-ai",
+    "branch": "feature/local-operator-model",
+    "checkout_head": "80d1d42f2da3b6d3e1d30a554a57e7d05f8322aa",
+    "uncommitted_changes": true,
+    "git_commit": null,
+    "training_script_sha256": "42c190fe9012a387ac0fb2743c9ea6422dd50c536e3e3a2daa8e2dcdf6214c3d",
+    "benchmark_script_revision": null
+  },
+  "model": {
+    "model_id": "Qwen/Qwen3-0.6B",
+    "checkpoint_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+    "license": "Apache-2.0",
+    "runtime": "Transformers Trainer with PEFT",
+    "quantization": null,
+    "base_weights_sha256": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",
+    "adapter_revision": null,
+    "adapter_sha256": "2bb917ee1e347265980ef88c80ca5959a95faab5089983025d5065619a2b84bc"
+  },
+  "dataset": {
+    "dataset_id": "operator-intents-balanced",
+    "version": 3,
+    "source_url": null,
+    "license": null,
+    "rights_status": "unverified",
+    "path": "work/operator-intents-balanced-v3.jsonl",
+    "sha256": "b9e826579d5dc71b685bbf08f44a0e20537fb46df58549c3d53a91b9651dd77d",
+    "split_manifest": "work/operator-intents-balanced-v3-report.json",
+    "selection_seed": 442,
+    "preprocessing_revision": null,
+    "counts": {
+      "train": {
+        "clarify": 35,
+        "eq_notch": 35,
+        "msc_go": 35,
+        "osc_fader": 35,
+        "unsupported": 35
+      },
+      "validation": {
+        "clarify": 18,
+        "eq_notch": 18,
+        "msc_go": 18,
+        "osc_fader": 18,
+        "unsupported": 18
+      }
+    },
+    "test_rows_included": false,
+    "public_rows_in_training": 0,
+    "review_pool": {
+      "source": "Amazon MASSIVE 1.0",
+      "locale": "en-US",
+      "split": "test",
+      "candidates": 2974,
+      "reviewed": 20
+    }
+  },
+  "task": {
+    "name": "Operator command intent extraction",
+    "label_schema": [
+      "clarify",
+      "eq_notch",
+      "msc_go",
+      "osc_fader",
+      "unsupported"
+    ],
+    "random_seed": 42
+  },
+  "environment": "environment.json",
+  "configuration": {
+    "device": "cpu",
+    "precision": "fp32",
+    "threads": 4,
+    "batch_size": 1,
+    "gradient_accumulation_steps": 8,
+    "max_steps": 25,
+    "max_length": 256,
+    "learning_rate": 0.0002,
+    "warmup_steps": 5,
+    "optimizer": "adamw_torch",
+    "lr_scheduler_type": "linear",
+    "weight_decay": 0.01,
+    "gradient_checkpointing": true,
+    "save_steps": 5,
+    "lora": {
+      "r": 8,
+      "lora_alpha": 16,
+      "lora_dropout": 0.05,
+      "bias": "none",
+      "target_modules": [
+        "down_proj",
+        "v_proj",
+        "o_proj",
+        "k_proj",
+        "q_proj",
+        "gate_proj",
+        "up_proj"
+      ]
+    }
+  },
+  "processes": {
+    "training": {
+      "command": "python scripts/train_lora.py --base work/models/Qwen3-0.6B --data work/operator-intents-balanced-v3.jsonl --out work/training-output/qwen3-theatre-balanced-v3-25steps --max-steps 25 --max-length 256 --threads 4",
+      "exit_code": 0
+    },
+    "boundary": {
+      "command": "python scripts/compare_massive_boundary_models.py --adapter work/training-output/qwen3-theatre-balanced-v3-25steps --out work/massive-boundary-comparison-v3.json --threads 4",
+      "exit_code": 0
+    },
+    "validation": {
+      "command": "python scripts/evaluate_command_model.py --base work/models/Qwen3-0.6B --adapter work/training-output/qwen3-theatre-balanced-v3-25steps --data work/operator-intents-balanced-v3.jsonl --split validation --limit 25 --threads 4",
+      "exit_code": 0
+    }
+  },
+  "metrics": "metrics.json",
+  "artifacts": {
+    "uri": "work/training-output/qwen3-theatre-balanced-v3-25steps",
+    "sha256": "2bb917ee1e347265980ef88c80ca5959a95faab5089983025d5065619a2b84bc",
+    "log_uri": "work/training-output/qwen3-theatre-balanced-v3-25steps/checkpoint-25/trainer_state.json",
+    "checkpoint_steps": [
+      5,
+      10,
+      15,
+      20,
+      25
+    ],
+    "manifest": "artifacts.sha256"
+  },
+  "notes": "Training reached step 25 and exited successfully. The protocol status is unset because the code snapshot and measurements are incomplete. Commands use normalized interpreter paths and describe the historical working tree. See notes.md."
+}

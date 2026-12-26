@@ -73,9 +73,7 @@ results back to the repository or deploy anything.
 
 ## Relationship to the Acer training run
 
-This baseline is independent of the earlier user-reported Acer training run.
-It neither replaces nor reconstructs that run. When the original checkpoint,
-configuration, logs, and provenance are available, a separate inference adapter
-can generate predictions for the same task and held-out split. The trained model
-must then be evaluated separately; do not substitute baseline results for model
-results.
+The [Acer pilot](ACER_TRAINING_RECOVERY.md) used five intent labels and a
+different dataset. Its two small evaluation samples cannot be compared directly
+with this three-tool baseline. A comparison would require the same task, scoring
+rules and held-out split for both systems.

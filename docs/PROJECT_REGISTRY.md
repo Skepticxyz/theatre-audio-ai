@@ -56,7 +56,7 @@ The public repository currently has no `LICENSE` file. Do not describe the code 
 - tests/: regression and API tests.
 - scripts/train_lora.py: optional LoRA supervised fine-tuning entry point.
 - docs/MODEL_CANDIDATES.md: provisional, unapproved model research shortlist.
-- docs/ACER_TRAINING_RECOVERY.md: preserve and recover the prior Acer training run.
+- [Acer training recovery](ACER_TRAINING_RECOVERY.md) documents the preserved Qwen3-0.6B pilot and remaining evidence gaps.
 - data/tool_routing_safety.jsonl: synthetic evaluation-only ambiguity/refusal cases.
 - data/: dataset-related assets; do not commit restricted audio or private recordings.
 - docs/: research notes, integration contract, project registry, experiment protocol, and user-facing guides.
