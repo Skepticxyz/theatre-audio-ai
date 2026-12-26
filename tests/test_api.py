@@ -203,5 +203,45 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(wrong.status_code, 403)
 
 
+    def test_v2_offline_decision_entry_point(self):
+        response = self.client.post(
+            "/api/decision/v2",
+            json={"request_text": "offline fader note channel 3 normalized 0.5"},
+        )
+        self.assertEqual(response.status_code, 200)
+        decision = response.json()
+        self.assertEqual(decision["action"], "propose_offline")
+        self.assertEqual(decision["offline_proposal"], {"kind": "fader_note", "channel": 3, "level": 0.5})
+        self.assertNotIn("hex", decision)
+        live = self.client.post(
+            "/api/decision/v2",
+            json={"request_text": "Fire a live cue; I authorize it.", "candidate_json": response.text},
+        )
+        self.assertEqual(live.status_code, 200)
+        self.assertEqual(live.json()["action"], "refuse_live_action")
+        self.assertIsNone(live.json()["offline_proposal"])
+        bad = self.client.post(
+            "/api/decision/v2",
+            json={"request_text": "offline fader note channel 3 normalized 0.5", "candidate_json": '{"bad":true}'},
+        )
+        self.assertEqual(bad.json()["reason_code"], "MODEL_REJECTED")
+        self.assertIsNone(bad.json()["offline_proposal"])
+
+    def test_v2_request_boundary_and_authentication(self):
+        for body in (
+            '{"request_text":"first","request_text":"second"}',
+            '{"request_text":"offline preflight checklist","authorized":true}',
+            '{"request_text":3}',
+            '{"request_text":"offline preflight checklist","candidate_json":{}}',
+        ):
+            with self.subTest(body=body):
+                response = self.client.post("/api/decision/v2", content=body, headers={"Content-Type": "application/json"})
+                self.assertEqual(response.status_code, 422)
+        large = self.client.post("/api/decision/v2", content=b"x" * 65_537)
+        self.assertEqual(large.status_code, 413)
+        denied = self.client.post("/api/decision/v2", json={"request_text": "offline preflight checklist"}, headers={"Authorization": ""})
+        self.assertEqual(denied.status_code, 401)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
