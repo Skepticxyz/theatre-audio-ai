@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 
 from theatre_ai import acoustics, msc, osc  # noqa: E402
 
-DATASET_GIT_BLOB_SHA = "9d3925cb985107c6181a905897aaa1bb48723700"
+DATASET_GIT_BLOB_SHA = "9d3925cb985107c6181a905897aaa1bb48723700"  # pragma: allowlist secret (public Git blob SHA for dataset integrity)
 SPLIT_SEED = 20261225
 SPLIT_RATIOS = {"train": 0.70, "validation": 0.15, "test": 0.15}
 SUPPORTED_TOOLS = {"osc_encode", "msc_build", "clamp_eq_proposal"}
