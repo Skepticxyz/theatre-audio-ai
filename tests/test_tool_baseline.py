@@ -62,7 +62,7 @@ class ToolBaselineTests(unittest.TestCase):
                 "name": "osc_encode",
                 "arguments": {"address": "/ch/27/mix/fader", "args": [0.04]},
             },
-            "tool_output": "2f63682f32372f6d69782f6661646572000000002c6600003d23d70a",
+            "tool_output": "2f63682f32372f6d69782f6661646572000000002c6600003d23d70a",  # pragma: allowlist secret (synthetic OSC frame fixture)
         }
         prediction, latency = predict_example(example)
         self.assertEqual(prediction["y_true"], "osc_encode")
