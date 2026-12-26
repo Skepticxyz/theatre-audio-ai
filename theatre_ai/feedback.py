@@ -75,11 +75,16 @@ def ninos2t_persistence_scores(
     if magnitudes.shape[1] < window_frames:
         raise ValueError("not enough frames for the requested temporal window")
 
-    windows = np.lib.stride_tricks.sliding_window_view(
-        magnitudes, window_shape=window_frames, axis=1
-    )
-    norm2 = np.sqrt(np.sum(np.square(windows), axis=-1))
-    norm4 = np.power(np.sum(np.power(windows, 4), axis=-1), 0.25)
+    # Prefix sums keep memory proportional to bins × frames instead of
+    # materializing bins × windows × window_frames for long recordings.
+    squared = np.square(magnitudes)
+    fourth = np.square(squared)
+    prefix2 = np.pad(np.cumsum(squared, axis=1), ((0, 0), (1, 0)))
+    prefix4 = np.pad(np.cumsum(fourth, axis=1), ((0, 0), (1, 0)))
+    window_sum2 = prefix2[:, window_frames:] - prefix2[:, :-window_frames]
+    window_sum4 = prefix4[:, window_frames:] - prefix4[:, :-window_frames]
+    norm2 = np.sqrt(np.maximum(window_sum2, 0.0))
+    norm4 = np.power(np.maximum(window_sum4, 0.0), 0.25)
     ratio = np.zeros_like(norm2)
     nonzero = norm4 > 0
     ratio[nonzero] = norm2[nonzero] / norm4[nonzero]
