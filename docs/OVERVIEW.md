@@ -27,6 +27,8 @@ The repository contains a working software prototype with:
 - OSC and MIDI Show Control message builders and decoders that produce previews only.
 - Session storage and JSON export.
 - A synthetic theatre dataset for software and workflow demonstrations.
+
+The current synthetic dataset has no actor-identity column. It must not be used to claim actor-disjoint or performer-generalization performance unless identity metadata and properly grouped evaluation splits are added.
 - Tests, optional model-training infrastructure, and offline benchmark tooling.
 
 These are separate capabilities within an evolving prototype. Their presence does not mean every workflow is fully integrated into one AI assistant.
