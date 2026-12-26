@@ -1,6 +1,6 @@
 # Theatre Audio AI — Project Registry
 
-Last verified: 2026-12-25
+Last verified: 2026-12-26
 
 ## Canonical project identity
 
@@ -16,6 +16,10 @@ Last verified: 2026-12-25
 Build a zero-cost-first, local-first, domain-specific assistant for live-theatre audio work. The system should help operators research equipment, reason about acoustics, inspect audio, organize datasets and model experiments, and prepare validated show-control data.
 
 The intended users include theatre sound professionals, developers, students, educators, and collaborators. The product should explain specialist workflows clearly without hiding technical detail from developers.
+
+## License status
+
+The public repository currently has no `LICENSE` file. Do not describe the code as open-source or assume reuse/redistribution rights until the repository owner selects and adds a license. Third-party models, datasets, recordings, and research assets require separate license and rights checks.
 
 ## Platform and hardware targets
 
