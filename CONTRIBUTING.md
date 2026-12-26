@@ -40,7 +40,7 @@ A good pull request should:
 - Identify any impact on safety, privacy, data rights, integrations, or deployment.
 - Separate verified behavior from assumptions and future plans.
 
-Use a feature branch and open a pull request. Do not merge or deploy a change without the repository owner's explicit approval.
+Use a feature branch and open a pull request. Keep the change focused and make the review history easy to follow.
 
 ## License and reuse
 
