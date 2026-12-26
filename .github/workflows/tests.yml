@@ -45,6 +45,8 @@ jobs:
           PY
       - name: Benchmark runner tests
         run: python -m unittest tests.test_benchmark
+      - name: Theatre-tool baseline and integration tests
+        run: python -m unittest tests.test_tool_baseline tests.test_tool_baseline_integration
       - name: Core regression tests
         run: python tests/test_all.py
       - name: API tests

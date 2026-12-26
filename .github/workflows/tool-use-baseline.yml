@@ -1,0 +1,51 @@
+name: tool-use-baseline
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tool-use-baseline-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    name: Offline deterministic tool-use baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONHASHSEED: "0"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install runtime dependencies only
+        run: python -m pip install -r requirements.txt
+      - name: Test baseline parser and split logic
+        run: python -m unittest tests.test_tool_baseline
+      - name: Generate held-out predictions and run metadata
+        run: |
+          python scripts/evaluate_tool_baseline.py \
+            --dataset data/sft_tools.jsonl \
+            --output-dir artifacts/tool-baseline
+      - name: Run existing benchmark evaluator
+        run: |
+          python scripts/benchmark.py \
+            --metadata artifacts/tool-baseline/metadata.json \
+            --predictions artifacts/tool-baseline/predictions.jsonl \
+            --output-dir artifacts/benchmark-runs \
+            --summary-csv artifacts/benchmark-results.csv \
+            --experiment-id "tool-baseline-${GITHUB_SHA::12}"
+      - name: Upload evaluation artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: theatre-tool-baseline-${{ github.run_id }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
