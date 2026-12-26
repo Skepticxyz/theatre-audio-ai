@@ -14,12 +14,12 @@ from pathlib import Path
 from typing import Any, Optional
 
 import numpy as np
-from fastapi import FastAPI, File, Header, HTTPException, UploadFile
+from fastapi import FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from theatre_ai import acoustics, msc, osc, synth
+from theatre_ai import acoustics, decision_v2, msc, osc, synth
 
 ROOT = Path(__file__).resolve().parents[1]
 DB_PATH = ROOT / "theatre_sessions.db"
@@ -337,6 +337,23 @@ def chat_action(message: str) -> dict:
     return {
         "message": "Try: \"Set channel 3 fader to 0.75\", \"Fire cue 12.5 on MSC device 1\", or \"Add notch 1000 Hz -9 dB Q 8\"."
     }
+
+
+
+@app.post("/api/decision/v2")
+async def offline_decision_v2(request: Request) -> dict:
+    # Keep the raw candidate JSON intact so duplicate-key and strict numeric
+    # validation happen before any model output is interpreted.
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > decision_v2.MAX_BODY_BYTES:
+            raise HTTPException(413, "Decision request exceeds the body limit")
+        body.extend(chunk)
+    try:
+        text, candidate = decision_v2.parse_request_body(bytes(body))
+    except ValueError as exc:
+        raise HTTPException(422, "Invalid decision request") from exc
+    return decision_v2.evaluate_decision(text, candidate)
 
 
 @app.post("/api/chat")
