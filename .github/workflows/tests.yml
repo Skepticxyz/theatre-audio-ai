@@ -45,6 +45,8 @@ jobs:
           PY
       - name: Benchmark runner tests
         run: python -m unittest tests.test_benchmark
+      - name: Temporal feedback screening tests
+        run: python -m unittest tests.test_feedback
       - name: Equipment profile and signal-flow tests
         run: python -m unittest tests.test_equipment
       - name: Offline programme-audio diagnostics tests
