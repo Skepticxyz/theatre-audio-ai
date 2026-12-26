@@ -1,98 +1,202 @@
 # Theatre Audio AI
 
-A local-first interactive prototype for validated theatre-audio tooling. It combines a
-browser interface, FastAPI backend, deterministic acoustic calculations, OSC encoding,
-MIDI Show Control frame building, and session export.
+**A public software experiment exploring how AI and practical tools can support theatre sound teams.**
 
-## Safety model
+Theatre Audio AI is a local-first project for people who work in theatre sound, live audio, and production. It brings together audio-analysis tools, acoustic calculations, show-control message previews, and research into AI models that could help with technical theatre work.
 
-The prototype does not control live audio, network transports, or MIDI hardware.
-All generated protocol frames are previews. Acoustic estimates are explicitly labeled
-and must not replace measured system analysis or manufacturer documentation.
+The goal is to make specialist audio work easier to understand and support — without letting an AI system take control of a live show.
 
-## Run locally
+> **Project status:** This is an experimental prototype, not a finished AI assistant. Several useful software tools already work, but a trained model has not yet been integrated and verified as a reliable theatre-audio assistant.
+>
+> **License status:** This repository currently has no LICENSE file. Public visibility on GitHub does not automatically grant permission to reuse, modify, or redistribute the code. A project license still needs to be selected. Third-party models, datasets, recordings, and research assets also require separate rights checks.
+
+## Who is this for?
+
+- **Theatre sound professionals** who want to explore audio analysis, acoustic calculations, and show-control data.
+- **Developers** interested in audio software, AI-assisted workflows, APIs, and safety-focused tool design.
+- **Students, educators, and collaborators** who want to understand how software can support real production work.
+
+You do not need to know every audio or AI term to explore the project. The [plain-language project guide](docs/OVERVIEW.md) and [glossary](docs/GLOSSARY.md) explain the main ideas.
+
+## What can it do today?
+
+The current prototype includes:
+
+- **Audio and room-analysis tools:** analyze WAV files and explore synthetic room scenarios. These are technical estimates and analysis aids, not a replacement for measurements or an engineer's judgment.
+- **EQ support:** generate a constrained notch-filter suggestion for review. The tool does not change a console or audio system.
+- **Show-control message previews:** build and inspect OSC and MIDI Show Control (MSC) messages without sending them to equipment.
+- **Session tools:** create, inspect, and export session data as JSON.
+- **A sample dataset:** inspect summaries and paginated samples from a 5,000-row virtual theatre dataset. It is synthetic, not a collection of real performers or production records.
+- **Dataset limitation:** the current synthetic dataset has no actor-identity field, so it cannot support actor-disjoint or performer-generalization claims without adding identity metadata and grouped evaluation splits.
+- **Developer interfaces:** use the FastAPI backend and its documented endpoints.
+
+The chat interface currently uses a **deterministic command parser** for a limited set of requests. It is not yet a fully integrated large language model.
+
+## What is still being developed?
+
+- Integrating and evaluating an AI model for theatre-specific tasks.
+- Building reliable, rights-cleared datasets for training and testing.
+- Measuring model quality, speed, and hardware requirements using repeatable benchmarks.
+- Improving workflows for sound engineers and production teams.
+- Expanding documentation and examples based on verified capabilities.
+
+The optional training script and benchmark tools are research infrastructure. Their presence does not mean a model has been successfully trained, integrated, or shown to perform well. See the [model experiment protocol](docs/MODEL_EXPERIMENTS.md) for how results must be recorded.
+
+## Safety comes first
+
+This project is designed to assist people, not operate a live show.
+
+- It does **not** connect to or control live audio equipment.
+- It does **not** send OSC or MSC messages to a network, console, or MIDI device.
+- Show-control messages are previews for inspection only.
+- Audio and acoustic outputs are estimates or analysis aids. They must be checked against measured conditions, equipment documentation, and qualified human judgment.
+- AI-generated suggestions must not bypass application validation or operator review.
+
+Do not use this prototype as a live show-control system.
+
+## Try it on your computer
+
+The core application is intended for desktop computers, including macOS Apple Silicon and x86-based systems. The project is local-first: the basic prototype runs on your own computer.
+
+### Requirements
+
+- Python 3.11 is the version used by the repository's continuous-integration tests.
+- Git, if you want to clone the repository.
+- Docker is optional.
+
+### Run with Python
+
+The API requires a secret bearer token of at least 32 characters. The browser asks for this token when the page opens. Generate one before starting the server, and keep it private.
+
+**macOS / Linux (Bash or zsh):**
 
 ```bash
+git clone https://github.com/Skepticxyz/theatre-audio-ai.git
+cd theatre-audio-ai
+
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
+
+export THEATRE_AUDIO_API_TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+printf 'Copy this token into the browser prompt: %s\n' "$THEATRE_AUDIO_API_TOKEN"
+
 .venv/bin/python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000`.
+**Windows (PowerShell):**
 
-## Run with Docker
+```powershell
+git clone https://github.com/Skepticxyz/theatre-audio-ai.git
+Set-Location theatre-audio-ai
+
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+$env:THEATRE_AUDIO_API_TOKEN = (python -c "import secrets; print(secrets.token_urlsafe(32))")
+Write-Output "Copy this token into the browser prompt:"
+Write-Output $env:THEATRE_AUDIO_API_TOKEN
+
+.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000) and paste the generated token when prompted.
+
+To stop the local server, return to the terminal and press `Ctrl+C`.
+
+### Run with Docker
+
+If Docker is installed:
+
+Create a local `.env` file containing a fresh token:
 
 ```bash
+python3 -c "import secrets; print('THEATRE_AUDIO_API_TOKEN=' + secrets.token_urlsafe(32))" > .env
 docker compose up --build
 ```
 
-Open `http://127.0.0.1:8000`.
+On Windows PowerShell:
 
-## Interactive features
+```powershell
+python -c "from pathlib import Path; import secrets; Path('.env').write_text('THEATRE_AUDIO_API_TOKEN=' + secrets.token_urlsafe(32) + '\n', encoding='utf-8')"
+docker compose up --build
+```
 
-- Natural-language OSC requests, such as `Set channel 3 fader to 0.75`
-- Natural-language MSC requests, such as `Fire cue 12.5 on MSC device 1`
-- Guardrailed EQ feedback notches, such as `Add notch 1000 Hz -9 dB Q 8`
-- Synthetic room analysis
-- WAV impulse-response analysis
-- Exact OSC and MSC hex previews
-- JSON session export
-- 5,000-row virtual theater actor dataset summary and sample preview
+The `.env` file is ignored by Git. To retrieve the token for the browser prompt, run `cat .env` (macOS/Linux) or `Get-Content .env` (PowerShell), then copy the value after `THEATRE_AUDIO_API_TOKEN=`.
 
-## API endpoints
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000) and paste the token when prompted.
 
-| Endpoint | Purpose |
+## How the project is put together
+
+At a high level:
+
+1. A person uses the browser interface or calls an API endpoint.
+2. The FastAPI application receives the request.
+3. Deterministic application code performs calculations, checks inputs, or builds a message preview.
+4. The application returns the result for a person to inspect and decide what to do next.
+
+The design keeps calculations, protocol formatting, and safety checks in ordinary application code rather than asking an AI model to make those decisions. A future model may help interpret requests or explain results, but it must not bypass those safeguards.
+
+## API reference
+
+When the application is running, its interactive API documentation is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+
+Every `/api/` route requires an `Authorization: Bearer <token>` header using the `THEATRE_AUDIO_API_TOKEN` configured on the server. The browser interface asks for this token at startup. Session-specific routes such as `GET /api/session/{id}` also require the `X-Session-Token` returned when that session is created. Do not publish or commit either token.
+
+| Endpoint | What it does |
 |---|---|
 | `POST /api/session` | Create a session |
 | `GET /api/session/{id}` | Read a session |
-| `POST /api/chat` | Run a constrained operator request |
-| `POST /api/acoustics/analyze` | Analyze a 16/32-bit WAV upload |
-| `POST /api/synthetic/scenario` | Generate a synthetic room scenario |
-| `POST /api/osc/encode` | Encode and validate an OSC frame |
-| `POST /api/osc/decode` | Decode an OSC hex frame |
-| `POST /api/msc/build` | Build a validated MSC frame |
-| `POST /api/equalization/notch` | Clamp an EQ notch proposal |
-| `GET /api/session/{id}/export` | Export session JSON |
-| `GET /api/dataset/summary` | Summarize the 5,000-row virtual theater dataset |
-| `GET /api/dataset/rows` | Return a paginated CSV row sample |
+| `POST /api/chat` | Process a supported command |
+| `POST /api/acoustics/analyze` | Analyze a WAV upload |
+| `POST /api/synthetic/scenario` | Create a synthetic room scenario |
+| `POST /api/osc/encode` | Build and validate an OSC message preview |
+| `POST /api/osc/decode` | Decode an OSC hexadecimal frame |
+| `POST /api/msc/build` | Build a MIDI Show Control message preview |
+| `POST /api/equalization/notch` | Create a constrained EQ notch proposal |
+| `GET /api/session/{id}/export` | Export session data as JSON |
+| `GET /api/dataset/summary` | Summarize the virtual theatre dataset |
+| `GET /api/dataset/rows` | Return a page of sample dataset rows |
 
-## Tests
+## Run the tests
+
+Install the development dependencies, then run the same three test suites used by GitHub Actions:
 
 ```bash
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m unittest tests.test_benchmark
 .venv/bin/python tests/test_all.py
 .venv/bin/python -m unittest tests/test_api.py
 ```
 
-The API suite also validates all five WAV recordings supplied in
-`tests/fixtures/wav/`. They are stereo 44.1 kHz fixtures used for upload and
-analysis regression testing.
+The API test suite also checks the WAV fixtures in `tests/fixtures/wav/`. GitHub Actions additionally runs dependency and secret scans; the checks on a pull request are the authoritative result for that commit. On Windows PowerShell, replace `.venv/bin/python` in the commands above with `.venv\Scripts\python.exe`.
 
-The training script remains optional and requires GPU-specific packages:
+## Project documentation
 
-```bash
-.venv/bin/python -m pip install -r requirements-training.txt
-.venv/bin/python scripts/train_lora.py --base <open-weights-model-id-or-path>
-```
+### Start here
 
-## Project operations and model experiments
+- [Project overview](docs/OVERVIEW.md) — the purpose, current capabilities, and limitations in plain language.
+- [Glossary](docs/GLOSSARY.md) — explanations of audio, software, and AI terms used in this repository.
+- [Contributing](CONTRIBUTING.md) — how to report an issue or propose a change.
 
-- [Project registry](docs/PROJECT_REGISTRY.md) — mission, platform targets, safety constraints, and canonical ownership.
-- [Integration registry](docs/INTEGRATIONS.md) — connector responsibilities, verified status, and credential rules.
-- [Model experiment protocol](docs/MODEL_EXPERIMENTS.md) — reproducible training and evaluation requirements.
-- [Research synthesis](docs/RESEARCH_SYNTHESIS.md) — cited model, dataset and task-specific research findings.
-- [Offline benchmark runner](docs/BENCHMARK_RUNNER.md) — evaluate recorded predictions and produce JSON/CSV run results.
-- [Experiment tracker](experiments/README.md) — run metadata template and benchmark-results index.
-- [Coding Agent handoff](docs/CODING_AGENT_WORKFLOW.md) — repository-aware issue, branch, and PR workflow.
-- [Supabase migrations](supabase/migrations/) — version-controlled database schema history.
+### For developers and project collaborators
 
-Do not enter unverified benchmark values. The experiment index starts empty until a run
-has valid metadata and measurements.
+- [Project registry](docs/PROJECT_REGISTRY.md) — project goals, platform targets, constraints, and ownership.
+- [Integration registry](docs/INTEGRATIONS.md) — connected services, verified status, and security boundaries.
+- [Model experiment protocol](docs/MODEL_EXPERIMENTS.md) — how to record training and evaluation runs.
+- [Offline benchmark runner](docs/BENCHMARK_RUNNER.md) — how to evaluate saved model predictions.
+- [Experiment tracker](experiments/README.md) — run metadata and benchmark result records.
+- [Coding Agent workflow](docs/CODING_AGENT_WORKFLOW.md) — structured repository task handoffs.
+- [Research synthesis](docs/RESEARCH_SYNTHESIS.md) — research findings and their sources.
+- [Security policy](SECURITY.md) — how to report a security concern.
+- [Database migrations](supabase/migrations/) — version-controlled database schema changes.
 
-## Known limits
+## Important limitations
 
-- STI is a simplified noise-free estimate.
-- Gain-before-feedback is magnitude-only and ignores phase.
-- Synthetic impulse responses are not measured room data.
-- Seed pinouts and OSC paths are not manufacturer-certified.
-- The chat assistant is a deterministic local command parser; an LLM orchestration
-  adapter can be added later without exposing protocol or arithmetic to the model.
+- The STI calculation is a simplified, noise-free estimate.
+- The gain-before-feedback calculation uses magnitude only and does not account for phase.
+- Synthetic impulse responses are not measurements of real rooms.
+- Equipment pinouts and OSC paths are not manufacturer-certified.
+- The chat interface is currently a limited, deterministic command parser.
+- Benchmark tooling evaluates recorded predictions; it does not itself load or run a model.
+
+Read the relevant technical documentation before relying on any result. If a limitation is unclear, treat the output as experimental and ask for a qualified review.

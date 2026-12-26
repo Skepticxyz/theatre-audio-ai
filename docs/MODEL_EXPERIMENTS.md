@@ -32,6 +32,7 @@ Every training, fine-tuning, inference, or evaluation run must be reproducible a
 ## Evaluation rules
 
 - Split by show, venue, session, performer/actor, and/or recording device where relevant. Never rely on random clip splits when related clips can leak across partitions.
+- The current 5,000-row synthetic theatre dataset has no actor-identity column. It cannot support actor-disjoint or performer-generalization claims until identity metadata and a group-disjoint split manifest are supplied.
 - Keep train, validation, and test manifests immutable and versioned.
 - Tune thresholds and calibration only on validation data. Evaluate once on the held-out test set.
 - Report class imbalance, missing labels, rights status, and known domain gaps.
@@ -64,4 +65,4 @@ Commit metadata and small reports. Store large checkpoints, raw recordings, and 
 
 ## Current baseline state
 
-No verified theatre-domain benchmark scores are registered in this repository yet. The optional scripts/train_lora.py exists, and the user reports a prior training run on the Acer computer. That computer is currently unavailable, so the exact run configuration, model/checkpoint identity, logs, artifacts, and measurements have not yet been recovered. Preserve the reported prior work; do not mark it as nonexistent, recreate it, or invent a run record. Register it when the local artifacts can be inspected. A completed training process alone does not establish model quality. Do not enter benchmark results until the exact metadata and measurements are available.
+No verified theatre-domain benchmark scores are registered in this repository yet. The optional scripts/train_lora.py exists, and the user reports a prior training run on an Acer computer using **Qwen3-0.6B**. The model family and size are identified from project discussion, but the exact checkpoint/revision, run configuration, dataset details, logs, artifacts, and measurements have not yet been recovered from the computer. Preserve the reported prior work; do not mark it as nonexistent, recreate it, or invent a run record. Register it when the local artifacts can be inspected. A completed training process alone does not establish model quality. Do not enter benchmark results until the exact metadata and measurements are available.
