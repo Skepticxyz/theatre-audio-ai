@@ -54,6 +54,10 @@ This project is designed to assist people, not operate a live show.
 
 Do not use this prototype as a live show-control system.
 
+## Offline command evaluation
+
+The [Acer evaluation](docs/MODEL_FAILURE_ANALYSIS.md) covered all 90 generated validation requests and 12 separate safety prompts. Under the pilot prompt, the Qwen3-0.6B adapter returned 88 valid objects, selected 62 correct actions and matched 44 full intents on the 90 validation rows. Two safety prompts elicited inappropriate cue proposals. The model remains offline. Download the [interactive comparison](experiments/reports/acer-intents-2026-12-26.html) and open it locally to inspect each prediction.
+
 ## Try it on your computer
 
 The core application is intended for desktop computers, including macOS Apple Silicon and x86-based systems. The project is local-first: the basic prototype runs on your own computer.

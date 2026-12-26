@@ -4,6 +4,10 @@
 
 Every training, fine-tuning, inference, or evaluation run must be reproducible and traceable to an immutable code revision, model checkpoint, dataset version, and hardware/software environment.
 
+## Saved command-intent comparison
+
+The [Acer inference run](../experiments/runs/acer-inference-2026-12-26/README.md) compares the adapted and unadapted Qwen3-0.6B checkpoint with the chat parser. The [failure analysis](MODEL_FAILURE_ANALYSIS.md) explains the schema, action and value scores. These are development measurements outside the held-out benchmark index.
+
 ## Required run metadata
 
 - Experiment ID and UTC start/end timestamps.

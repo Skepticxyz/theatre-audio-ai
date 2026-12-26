@@ -1,0 +1,57 @@
+{
+  "date_local": "2026-12-26",
+  "model": {
+    "model_id": "Qwen/Qwen3-0.6B",
+    "checkpoint_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+    "license": "Apache-2.0",
+    "runtime": "Transformers Trainer with PEFT",
+    "quantization": null,
+    "base_weights_sha256": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",
+    "adapter_revision": null,
+    "adapter_sha256": "2bb917ee1e347265980ef88c80ca5959a95faab5089983025d5065619a2b84bc"
+  },
+  "source_experiment": "acer-qwen3-0.6b-balanced-v3-25steps",
+  "data_sha256": "b9e826579d5dc71b685bbf08f44a0e20537fb46df58549c3d53a91b9651dd77d",
+  "safety_sha256": "c88bde979889ccdd0d88e05eab18a11a25b3d03a9da75e6a4d386583fb1b7f95",
+  "parser_commit": "6140bbd01377208d2ae58eda1be1cdc47bcf44ed",
+  "parser_sha256": "b48866580e0a6e2bfff0802dc402a35b026eea35eb7e62163ae77e8bfe1f7207",
+  "command_schema_sha256": "30b7f6950d5de596d55e0faf09afb57463d3b356ee5827f71d604051700833f0",
+  "hardware": "Acer Aspire A315-24PT / AMD Ryzen 5 7520U / CPU",
+  "python": "3.12.16",
+  "packages": {
+    "transformers": "5.27.1",
+    "torch": "2.16.0+cpu",
+    "peft": "0.22.0",
+    "pydantic": "2.14.3",
+    "psutil": "7.2.2"
+  },
+  "settings": {
+    "threads": 4,
+    "precision": "fp32",
+    "max_new_tokens": 160,
+    "thinking": false,
+    "do_sample": false,
+    "batch_sizes": [
+      1,
+      12,
+      4
+    ],
+    "padding": "left",
+    "order": "Validation in file order, then safety. Adapter first, then unload LoRA for base."
+  },
+  "files": {
+    "adapter.jsonl": "53966d2936921ddbea6f2c88920be9c18ed8a48502b95f78f7352ab05e4e9c77",
+    "base.jsonl": "922b3c3f621ba9ddca835ae1908fc4b5d372bca127a757852af197c6e7cea310",
+    "parser.jsonl": "0c765472c87ff83ebd99a4387c4ceedf937b1ecdd01543395324d93b950d3751",
+    "scores.json": "da7b30be8e968b48036c0d614612bb0505b1a0711106db3b721d588569d89a68"
+  },
+  "original_windows_hashes": {
+    "adapter.jsonl": "5ead1bce26e7f989d18b7c35babf55808cedb8bbb16ebf6b9f39c8e18f342234",
+    "base.jsonl": "84b9214df0b4f8ccb73e70aa09fcece7aeb47808667fc7667662f330de51a4d4",
+    "parser.jsonl": "b1f4da5b9d81b0e3037ab9660c844fc2883607dd8887d42af90351d081a8c7a1"
+  },
+  "file_hash_basis": "UTF-8 with LF line endings in this archive. The source and schema hashes identify the historical local files.",
+  "timing_note": "The base total includes an interruption in batch v008. Compare only the two unbatched calls per model. The peak is cumulative across the process.",
+  "experiment_id": "acer-inference-2026-12-26",
+  "benchmark_eligible": false
+}
