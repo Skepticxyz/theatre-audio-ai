@@ -66,3 +66,21 @@ Commit metadata and small reports. Store large checkpoints, raw recordings, and 
 ## Current baseline state
 
 No verified theatre-domain benchmark scores are registered in this repository yet. The optional scripts/train_lora.py exists, and the user reports a prior training run on an Acer computer using **Qwen3-0.6B**. The model family and size are identified from project discussion, but the exact checkpoint/revision, run configuration, dataset details, logs, artifacts, and measurements have not yet been recovered from the computer. Preserve the reported prior work; do not mark it as nonexistent, recreate it, or invent a run record. Register it when the local artifacts can be inspected. A completed training process alone does not establish model quality. Do not enter benchmark results until the exact metadata and measurements are available.
+
+## Hardware-flexible training
+
+The optional training entry point supports CPU, CUDA, and Apple MPS device selection. Auto mode prefers CUDA, then MPS, then CPU. Reduced precision is enabled automatically only for CUDA; CPU/MPS default to FP32. This is a compatibility path, not a promise that every model fits every machine or that CPU training will be fast.
+
+Install training-only dependencies with `python -m pip install -r requirements-training.txt`. Example CPU run:
+
+```bash
+python scripts/train_lora.py --base <verified-model-id-or-local-path> --device cpu --precision fp32 --out out/<new-run-id>
+```
+
+Every new output directory is created exclusively; existing directories are refused to protect checkpoints. The run record captures the dataset SHA-256, Git revision, actual CPU/GPU/RAM/OS, Python and framework versions, device, precision, training configuration, timestamps, duration, status, and trainer logs. Failed runs retain their output directory and failure details. Inspect the environment and storage budget before launching a run; do not use paid compute without explicit approval.
+
+Candidate research is tracked in [MODEL_CANDIDATES.md](MODEL_CANDIDATES.md). The prior Acer run must be recovered using [ACER_TRAINING_RECOVERY.md](ACER_TRAINING_RECOVERY.md); do not infer its exact checkpoint, revision, or runtime from the candidate list.
+
+### Training-script readiness limitation
+
+The optional LoRA script is experimental scaffolding, not a validated tool-calling training pipeline. It currently serializes messages with project-specific role markers and JSON tool-call payloads; it does **not** apply a model-specific tokenizer chat template or verify that the chosen checkpoint's native tool-call schema, special tokens, and assistant/tool turn structure match that serialization. Before any meaningful training run, implement and test the selected model's native format. The script evaluates the validation split and saves checkpoints at each epoch; the held-out test indices are recorded but are not evaluated by the training script. Run the separate benchmark/evaluation workflow against that held-out partition before making performance claims.

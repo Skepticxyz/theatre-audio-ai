@@ -40,7 +40,7 @@ The chat interface currently uses a **deterministic command parser** for a limit
 - Improving workflows for sound engineers and production teams.
 - Expanding documentation and examples based on verified capabilities.
 
-The optional training script and benchmark tools are research infrastructure. Their presence does not mean a model has been successfully trained, integrated, or shown to perform well. See the [model experiment protocol](docs/MODEL_EXPERIMENTS.md) for how results must be recorded.
+The optional training script and benchmark tools are research infrastructure. Their presence does not mean a model has been successfully trained, integrated, or shown to perform well. The LoRA script currently uses project-specific message serialization, not a validated model-specific tokenizer chat template or native tool-call schema; it is not ready for production tool-calling training until that format is implemented and tested for the selected checkpoint. See the [model experiment protocol](docs/MODEL_EXPERIMENTS.md) for how results must be recorded.
 
 ## Safety comes first
 
@@ -183,6 +183,9 @@ The API test suite also checks the WAV fixtures in `tests/fixtures/wav/`. GitHub
 - [Project registry](docs/PROJECT_REGISTRY.md) — project goals, platform targets, constraints, and ownership.
 - [Integration registry](docs/INTEGRATIONS.md) — connected services, verified status, and security boundaries.
 - [Model experiment protocol](docs/MODEL_EXPERIMENTS.md) — how to record training and evaluation runs.
+- [Model candidate shortlist](docs/MODEL_CANDIDATES.md) — provisional research leads; verify exact licenses and checkpoints before use.
+- [Acer training recovery](docs/ACER_TRAINING_RECOVERY.md) — recover the reported Qwen3-0.6B run without inventing missing details.
+- [Tool-routing safety evaluation](docs/TOOL_ROUTING_SAFETY_EVAL.md) — synthetic, evaluation-only refusal and ambiguity cases.
 - [Production knowledge workflow](docs/PRODUCTION_KNOWLEDGE_WORKFLOW.md) — evidence, cross-department review, rights gates, and evaluation design.
 - [Offline benchmark runner](docs/BENCHMARK_RUNNER.md) — how to evaluate saved model predictions.
 - [Experiment tracker](experiments/README.md) — run metadata and benchmark result records.
