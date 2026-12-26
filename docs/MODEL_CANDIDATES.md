@@ -1,6 +1,6 @@
 # Provisional Model Candidate Matrix
 
-**Research shortlist only. No model is selected or approved.** The earlier Acer run was reported as Qwen3-0.6B; its exact checkpoint/revision and run details remain unverified. These candidates are not claims about that run.
+**Research shortlist only. No model is selected or approved.** The [Acer recovery record](ACER_TRAINING_RECOVERY.md) identifies the Qwen3-0.6B checkpoint used in the earlier command-intent pilot and documents the limits of its results.
 
 | Candidate | Approx. parameters | Intended role | Low-budget hardware hypothesis | License gate |
 |---|---:|---|---|---|
@@ -17,7 +17,7 @@ License status for every row above is **unverified** until the exact checkpoint 
 
 ## Experiment order
 
-1. Recover the Acer run before trying to identify or reproduce it by guesswork.
+1. Review the Acer evidence and preserve the original checkpoints before planning new comparisons.
 2. Verify candidate license and model-card restrictions.
 3. Run a CPU-only inference smoke test before considering accelerator use.
 4. Compare held-out tool-call correctness and refusal/clarification behavior.

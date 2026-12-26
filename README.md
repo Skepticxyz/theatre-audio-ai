@@ -32,6 +32,10 @@ The current prototype includes:
 
 The chat interface currently uses a **deterministic command parser** for a limited set of requests. It is not yet a fully integrated large language model.
 
+## First local training run
+
+The [Acer Qwen3-0.6B pilot](experiments/runs/acer-qwen3-0.6b-balanced-v3-25steps/notes.md) trained a LoRA adapter for 25 CPU optimizer steps in about 29 minutes. It used a separate local script and 175 generated operator commands. The adapter picked the expected action on 12 of 20 reviewed boundary requests. It matched the full intent on 12 of the first 25 validation rows. [Recovery notes](docs/ACER_TRAINING_RECOVERY.md) document the evidence and remaining gaps.
+
 ## What is still being developed?
 
 - Integrating and evaluating an AI model for theatre-specific tasks.

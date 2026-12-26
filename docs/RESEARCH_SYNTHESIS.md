@@ -40,4 +40,4 @@ The literature supports a modular, task-specific audio stack rather than one gen
 - This document does not select a winning model or certify any dataset/checkpoint license.
 - No study in this search reports the required end-to-end measurements on the project's target machines.
 - A published benchmark result outside theatre is not a Theatre Audio AI result.
-- The user reports a prior local training run, but its local artifacts are not currently accessible. Preserve it; do not reconstruct or invent run records.
+- The [partially recovered Acer pilot](ACER_TRAINING_RECOVERY.md) measured text intent extraction. Its results cannot establish audio recognition performance.

@@ -1,0 +1,22 @@
+{
+  "hardware_id": "Acer Aspire A315-24PT",
+  "cpu": "AMD Ryzen 5 7520U",
+  "gpu": "AMD Radeon Graphics",
+  "memory_total_bytes": 16363286528,
+  "os": "Windows 11 Home 10.0.26200",
+  "driver": "31.0.12024.9004",
+  "python": "3.12.16",
+  "framework_versions": {
+    "torch": "2.16.0+cpu",
+    "transformers": "5.27.1",
+    "peft": "0.22.0",
+    "trl": "1.20.0"
+  },
+  "device": "cpu",
+  "threads": 4,
+  "evidence": {
+    "session": "The pilot session recorded the Acer model, physical memory, graphics device and driver. A package probe in that session reported these versions and CUDA unavailable.",
+    "recovery": "CPU and OS were read on the Acer during recovery. Python is the file version of the bundled executable at the exact path in the training command.",
+    "precision": "The local script requested float32. Saved arguments specify CPU with fp16 and bf16 disabled. The saved adapter tensors are F32."
+  }
+}

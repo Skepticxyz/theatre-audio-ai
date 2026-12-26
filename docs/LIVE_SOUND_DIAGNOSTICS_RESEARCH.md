@@ -13,7 +13,7 @@ Core technical workflows:
 4. recommend precise corrective actions with evidence, uncertainty and expected side effects;
 5. require engineer approval before any live change.
 
-The current Acer computer is unavailable. Keep near-term work remote/phone-friendly, CPU-capable, local-first and zero-cost-first. Preserve the prior training run; do not invent or overwrite its artifacts.
+Keep near-term work remote/phone-friendly, CPU-capable, local-first and zero-cost-first. The [Acer pilot](ACER_TRAINING_RECOVERY.md) evaluated text commands. It provides no measurements of live audio diagnostics.
 
 ## Feedback is a closed-loop stability problem
 

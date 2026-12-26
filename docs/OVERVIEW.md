@@ -39,7 +39,7 @@ The current chat feature is a limited command parser. It recognizes supported re
 
 The repository also includes optional training and evaluation tools. Those tools make it possible to run and measure experiments, but they are not proof that a model is trained, useful, or ready for production.
 
-A reported earlier training run still needs its original checkpoint, configuration, dataset details, logs, and measurements recovered before it can be evaluated.
+In the [Acer pilot](ACER_TRAINING_RECOVERY.md), a small model produced correctly structured responses for all 20 reviewed requests. It chose the wrong action eight times. The results support further offline research. The application still uses its existing parser.
 
 ## Desktop-first and local-first
 
