@@ -16,6 +16,8 @@ Plain-language explanations of terms used in Theatre Audio AI.
 ## Software and development
 
 - **API (application programming interface):** A defined way for one piece of software to request information or a service from another.
+- **Bearer token:** A secret value sent with an API request to prove that the caller is allowed to use the protected API. Keep it private.
+- **Session token:** A separate secret issued for one session. It allows access to that session and should not be shared.
 - **Backend:** The part of an application that processes requests and performs work behind the user interface.
 - **FastAPI:** A Python framework used here to build the application's web API.
 - **Deterministic:** A process that gives the same output for the same input and conditions. This is useful for calculations and validation that need predictable behavior.
@@ -34,5 +36,6 @@ Plain-language explanations of terms used in Theatre Audio AI.
 - **Baseline:** A reference result used to compare later methods against. A simple rule-based system can be a baseline for an AI model.
 - **Data leakage:** When information from evaluation examples accidentally appears in training data, making results look better than real-world performance.
 - **Provenance:** Information about where data came from, who created it, and what permissions or restrictions apply.
+- **Software license:** A legal document that states what other people may do with software, such as use, modify, and redistribute it. A public GitHub repository without a license does not automatically grant those permissions.
 
 If a term is used in a way that is specific to this project, check the linked technical document for the exact definition and limitations.
