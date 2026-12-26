@@ -117,7 +117,7 @@ docker compose up --build
 On Windows PowerShell:
 
 ```powershell
-Set-Content .env (python -c "import secrets; print('THEATRE_AUDIO_API_TOKEN=' + secrets.token_urlsafe(32))")
+python -c "from pathlib import Path; import secrets; Path('.env').write_text('THEATRE_AUDIO_API_TOKEN=' + secrets.token_urlsafe(32) + '\n', encoding='utf-8')"
 docker compose up --build
 ```
 
@@ -168,7 +168,7 @@ Install the development dependencies, then run the same three test suites used b
 .venv/bin/python -m unittest tests/test_api.py
 ```
 
-The API test suite also checks the WAV fixtures in `tests/fixtures/wav/`. GitHub Actions additionally runs dependency and secret scans; the checks on a pull request are the authoritative result for that commit.
+The API test suite also checks the WAV fixtures in `tests/fixtures/wav/`. GitHub Actions additionally runs dependency and secret scans; the checks on a pull request are the authoritative result for that commit. On Windows PowerShell, replace `.venv/bin/python` in the commands above with `.venv\Scripts\python.exe`.
 
 ## Project documentation
 
