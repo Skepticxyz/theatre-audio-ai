@@ -1,0 +1,3 @@
+# CPU torch installed separately from the official CPU wheel index.
+-r requirements-tokenizer-smoke.txt
+accelerate==1.16.0

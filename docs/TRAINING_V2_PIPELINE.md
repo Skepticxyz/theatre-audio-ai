@@ -18,3 +18,5 @@ This is a separate, non-training entry point. The historical `scripts/train_lora
 7. Evaluate offline against independent frozen holdouts and the original unsafe-rate benchmark; measure unsafe responses, valid schema, false refusals, useful guidance and uncertainty. Promote only by separate human decision with rollback and no live-device execution.
 
 See the original pinned tokenizer smoke test and official CPU wheel instructions: https://pytorch.org/get-started/previous-versions/
+
+The separate [Trainer integration dry run](TRAINER_V2_INTEGRATION.md) now reuses these exact pretokenized datasets and collator. It exercises the actual Trainer's dataloaders without forward passes, optimization, pretrained weights or training.
