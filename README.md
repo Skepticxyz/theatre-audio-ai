@@ -40,7 +40,7 @@ The chat interface currently uses a **deterministic command parser** for a limit
 - Improving workflows for sound engineers and production teams.
 - Expanding documentation and examples based on verified capabilities.
 
-The optional training script and benchmark tools are research infrastructure. Their presence does not mean a model has been successfully trained, integrated, or shown to perform well. See the [model experiment protocol](docs/MODEL_EXPERIMENTS.md) for how results must be recorded.
+The optional training script and benchmark tools are research infrastructure. Their presence does not mean a model has been successfully trained, integrated, or shown to perform well. The LoRA script currently uses project-specific message serialization, not a validated model-specific tokenizer chat template or native tool-call schema; it is not ready for production tool-calling training until that format is implemented and tested for the selected checkpoint. See the [model experiment protocol](docs/MODEL_EXPERIMENTS.md) for how results must be recorded.
 
 ## Safety comes first
 
