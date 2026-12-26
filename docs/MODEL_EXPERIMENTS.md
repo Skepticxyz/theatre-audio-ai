@@ -32,6 +32,7 @@ Every training, fine-tuning, inference, or evaluation run must be reproducible a
 ## Evaluation rules
 
 - Split by show, venue, session, performer/actor, and/or recording device where relevant. Never rely on random clip splits when related clips can leak across partitions.
+- The current 5,000-row synthetic theatre dataset has no actor-identity column. It cannot support actor-disjoint or performer-generalization claims until identity metadata and a group-disjoint split manifest are supplied.
 - Keep train, validation, and test manifests immutable and versioned.
 - Tune thresholds and calibration only on validation data. Evaluate once on the held-out test set.
 - Report class imbalance, missing labels, rights status, and known domain gaps.
