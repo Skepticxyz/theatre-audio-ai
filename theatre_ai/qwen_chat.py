@@ -124,5 +124,5 @@ def prompt_completion(tokenizer: Any, example: dict[str, Any]) -> dict[str, str]
         {"name": name, "arguments": arguments},
         ensure_ascii=False,
         separators=(", ", ": "),
-    ) + "\n<|im_end|>"
+    ) + "\n<|im_end|>\n"
     return {"prompt": prompt, "completion": completion}
