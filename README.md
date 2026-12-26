@@ -163,7 +163,8 @@ Install the development dependencies, then run the quick local regression suites
 
 ```bash
 .venv/bin/python -m pip install -r requirements-dev.txt
-.venv/bin/python -m unittest tests.test_benchmark
+.venv/bin/python -m unittest tests.test_benchmark tests.test_qwen_chat tests.test_train_lora
+.venv/bin/python -m unittest tests.test_research_inference tests.test_feedback tests.test_equipment tests.test_diagnostics
 .venv/bin/python tests/test_all.py
 .venv/bin/python -m unittest tests/test_api.py
 ```
