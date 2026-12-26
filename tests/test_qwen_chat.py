@@ -37,7 +37,7 @@ class QwenNativeSerializationTests(unittest.TestCase):
         self.assertIn('"name": "osc_encode"', result["completion"])
         self.assertIn('"arguments": {"address": "/ch/27/mix/fader", "args": [0.04]}', result["completion"])
         self.assertTrue(result["completion"].startswith("\n{"))
-        self.assertTrue(result["completion"].endswith("\n<|im_end|>"))
+        self.assertTrue(result["completion"].endswith("\n<|im_end|>\n"))
         self.assertNotIn("this result is context", result["completion"])
         messages, kwargs = tokenizer.call
         self.assertEqual(messages, [{"role": "user", "content": example["messages"][0]["content"]}])
