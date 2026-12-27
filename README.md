@@ -196,6 +196,7 @@ The API test suite also checks the WAV fixtures in `tests/fixtures/wav/`. GitHub
 
 ### Start here
 
+- [About the project and its creator](docs/ABOUT.md) — who is behind Theatre Audio AI and why it exists.
 - [Project overview](docs/OVERVIEW.md) — the purpose, current capabilities, and limitations in plain language.
 - [Glossary](docs/GLOSSARY.md) — explanations of audio, software, and AI terms used in this repository.
 - [Contributing](CONTRIBUTING.md) — how to report an issue or propose a change.
