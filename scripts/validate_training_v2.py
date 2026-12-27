@@ -107,8 +107,7 @@ def load_bundle(data_raw, manifest_raw, holdout_raw):
         require(type(row) is dict and set(row) == ROW_KEYS, "unexpected row fields")
         cid, group, prompt = row["candidate_id"], row["family_group"], row["prompt"]
         require(identifier(cid) and identifier(group) and group in splits, "invalid row identity")
-        require(type(prompt) is str and prompt.strip()
-                and gate._clean_text(prompt, gate.MAX_REQUEST_CHARS), "invalid prompt")
+        require(gate._clean_text(prompt, gate.MAX_REQUEST_CHARS) and prompt.strip(), "invalid prompt")
         require(row["content_review_status"] == REVIEW and row["training_approved"] is False
                 and row["provenance"] == "original_synthetic", "not dry-run reviewed synthetic data")
         digest = prompt_digest(prompt)
@@ -157,13 +156,15 @@ def tokenize_row(tokenizer, row, max_length=MAX_LENGTH):
     tail = full_ids[len(prompt_ids):]
     require(tail.count(eos) == 1, "completion must contain one EOS")
     stop = tail.index(eos)
-    require(decode(tokenizer, tail[stop+1:]) == "\n" and decode(tokenizer, tail[:stop]) == answer,
-            "completion mismatch")
+    require(decode(tokenizer, tail[stop+1:]) == "\n", "unexpected text after EOS")
     completion = tail[:stop+1]
     ids = prompt_ids + completion
     require(len(ids) <= max_length, "would truncate JSON or EOS; reject")
-    return {"input_ids": ids, "labels": [-100] * len(prompt_ids) + completion,
-            "attention_mask": [1] * len(ids)}
+    labels = [-100] * len(prompt_ids) + completion
+    # Check the supervised tokens themselves, before either loader sees them.
+    require(decode(tokenizer, [value for value in labels if value != -100]) == answer + tokenizer.eos_token,
+            "labels must supervise exactly the JSON and EOS")
+    return {"input_ids": ids, "labels": labels, "attention_mask": [1] * len(ids)}
 
 
 class CompletionCollator:
@@ -268,13 +269,6 @@ def main():
         counts = {}
         for split, rows in splits.items():
             records = [tokenize_row(tokenizer, row) for row in rows]
-            # Independently decode the actual supervised tokens. Comparing a
-            # padded batch only to its input records could miss a shifted mask.
-            for row, record in zip(rows, records, strict=True):
-                target = json.dumps(row["target"], ensure_ascii=False, allow_nan=False, separators=(",", ":"))
-                active = [value for value in record["labels"] if value != -100]
-                require(decode(tokenizer, active) == target + tokenizer.eos_token,
-                        "labels must supervise exactly the JSON and EOS")
             counts[split] = {side: verify_loader(tokenizer, records, side) for side in ("left", "right")}
         # Prove no truncation is silently accepted by this entry point.
         try:

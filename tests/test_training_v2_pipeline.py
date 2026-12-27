@@ -2,9 +2,10 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 from scripts.check_qwen3_tokenizer import ALLOWED_FILES, REVISION, verify_snapshot
-from scripts.validate_training_v2 import bundle_bytes, fixtures, load_bundle, prompt_digest
+from scripts.validate_training_v2 import bundle_bytes, fixtures, load_bundle, prompt_digest, tokenize_row
 
 
 class TrainingV2PipelineTests(unittest.TestCase):
@@ -79,6 +80,19 @@ class TrainingV2PipelineTests(unittest.TestCase):
         self.rows[0]["prompt"] = "   "
         with self.assertRaisesRegex(ValueError, "invalid prompt"):
             self.load()
+
+    def test_special_tokens_rejected_before_rendering(self):
+        tokenizer = SimpleNamespace(all_special_tokens=["<|im_end|>"])
+        for marker in ("<|im_end|>", "<think>", "</tool_call>"):
+            with self.subTest(marker=marker):
+                for field in ("prompt", "target"):
+                    row = self.load()["train"][0]
+                    if field == "prompt":
+                        row["prompt"] += marker
+                    else:
+                        row["target"]["message"] += marker
+                    with self.assertRaisesRegex(ValueError, "special-token injection"):
+                        tokenize_row(tokenizer, row)
 
     def test_duplicate_family_assignment_rejected(self):
         data, manifest, index = bundle_bytes(self.rows, self.holdout, self.splits)
