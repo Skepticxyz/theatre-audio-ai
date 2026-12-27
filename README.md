@@ -112,7 +112,7 @@ Write-Output $env:THEATRE_AUDIO_API_TOKEN
 .venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000) and paste the generated token when prompted.
+**Local development only:** Keep the terminal running. On the same computer where you started Uvicorn, copy `http://127.0.0.1:8000/` into your browser's address bar and paste the generated token when prompted. This is not a public live demo; a phone or another computer reaches its own loopback address, not this server.
 
 To stop the local server, return to the terminal and press `Ctrl+C`.
 
@@ -136,7 +136,14 @@ docker compose up --build
 
 The `.env` file is ignored by Git. To retrieve the token for the browser prompt, run `cat .env` (macOS/Linux) or `Get-Content .env` (PowerShell), then copy the value after `THEATRE_AUDIO_API_TOKEN=`.
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000) and paste the token when prompted.
+**Local development only:** Leave Docker Compose running. On the computer hosting Docker, enter `http://127.0.0.1:8000/` in your browser and paste the generated token when prompted.
+
+### Local URL troubleshooting
+
+- Wait for Uvicorn to report that application startup is complete, or check `docker compose ps` if using Docker.
+- On the server computer, run `curl -i http://127.0.0.1:8000/` (macOS/Linux) or `curl.exe -i http://127.0.0.1:8000/` (Windows). The application root should return HTTP 200 and the Theatre Audio AI HTML page. A connection refusal means nothing is listening at that address; a 404 can indicate another service is answering on port 8000 or the wrong path is being requested. Check the server terminal for startup or port-binding errors and confirm the request reaches the correct Uvicorn process.
+- The interface and API documentation are available only when the local server is running. A 404 when tapping a loopback URL on a different device does not establish that the application's route is broken.
+- Keep the existing loopback binding and authentication. Do not bind to all interfaces, forward the port publicly, or share the bearer token to make the README address work remotely.
 
 ## How the project is put together
 
@@ -151,7 +158,7 @@ The design keeps calculations, protocol formatting, and safety checks in ordinar
 
 ## API reference
 
-When the application is running, its interactive API documentation is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+When the application is running, enter `http://127.0.0.1:8000/docs` in a browser on the same server computer to open its local interactive API documentation.
 
 Every `/api/` route requires an `Authorization: Bearer <token>` header using the `THEATRE_AUDIO_API_TOKEN` configured on the server. The browser interface asks for this token at startup. Session-specific routes such as `GET /api/session/{id}` also require the `X-Session-Token` returned when that session is created. Do not publish or commit either token.
 
