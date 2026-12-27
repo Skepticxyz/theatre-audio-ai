@@ -7,7 +7,7 @@ You do not need to be an expert in every part of the project. Please explain you
 ## Before you start
 
 1. Read the [project overview](docs/OVERVIEW.md).
-2. Check the [project registry](docs/PROJECT_REGISTRY.md) for the project's scope and non-negotiable constraints.
+2. Read the [changelog](CHANGELOG.md) for current evidence and open limitations, and check the [project registry](docs/PROJECT_REGISTRY.md) for the project's scope and non-negotiable constraints.
 3. Search existing issues and pull requests to see whether the topic is already being discussed.
 4. For larger changes, open an issue first to describe the problem and proposed approach.
 

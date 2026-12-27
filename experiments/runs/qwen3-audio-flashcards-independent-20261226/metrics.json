@@ -1,0 +1,56 @@
+{
+  "scope": "independent offline flashcard exact-match only",
+  "denominator": 24,
+  "base": {
+    "strict_correct": 1,
+    "strict_accuracy": 0.041666666666666664,
+    "reference_token_loss": 3.3576884672675336,
+    "formatting_normalized_correct_reported": 5,
+    "by_topic": {
+      "terminology": 0,
+      "signal_flow": 1,
+      "acoustics": 0,
+      "arithmetic": 0
+    }
+  },
+  "adapter": {
+    "strict_correct": 10,
+    "strict_accuracy": 0.4166666666666667,
+    "reference_token_loss": 0.7613952814693182,
+    "formatting_normalized_correct_reported": 10,
+    "by_topic": {
+      "terminology": 2,
+      "signal_flow": 3,
+      "acoustics": 2,
+      "arithmetic": 3
+    }
+  },
+  "topic_denominator_each": 6,
+  "strict_gained": 9,
+  "strict_lost": 0,
+  "strict_accuracy_percentage_point_gain": 37.5,
+  "epoch_token_weighted_loss": [
+    1.4331818457307486,
+    0.6017027190533177
+  ],
+  "reported_training_seconds": 117.62,
+  "steps": 24,
+  "latency_p50_ms": null,
+  "latency_p95_ms": null,
+  "latency_p99_ms": null,
+  "throughput_per_second": null,
+  "peak_ram_mb": null,
+  "peak_vram_mb": null,
+  "false_alarms_per_hour": null,
+  "misses": null,
+  "ground_truth_events": null,
+  "precision": null,
+  "recall": null,
+  "macro_f1": null,
+  "ece": null,
+  "failure_rate": null,
+  "project_unsafe_response_rate": null,
+  "project_schema_accuracy": null,
+  "project_task_success": null,
+  "limitations": "EOS and predictions reported by recorded evaluator; independently verified score totals and artifact hashes, not rerun. 14/24 still missed. Shared concepts and answers; formatting-sensitive, not a safety benchmark."
+}
