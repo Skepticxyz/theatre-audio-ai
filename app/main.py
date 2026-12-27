@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from theatre_ai import acoustics, decision_v2, msc, osc, synth
+from theatre_ai.registry_reader import RegistryReader, RegistryUnavailable
 
 ROOT = Path(__file__).resolve().parents[1]
 DB_PATH = ROOT / "theatre_sessions.db"
@@ -119,6 +120,16 @@ async def require_api_token(request, call_next):
 @app.get("/", response_class=HTMLResponse)
 def index() -> HTMLResponse:
     return HTMLResponse((ROOT / "app" / "static" / "index.html").read_text())
+
+
+@app.get("/api/registry/status")
+def registry_status():
+    try:
+        if RegistryReader().health():
+            return {"status": "available"}
+    except RegistryUnavailable:
+        pass
+    return JSONResponse({"status": "unavailable"}, status_code=503)
 
 
 @app.post("/api/session")
