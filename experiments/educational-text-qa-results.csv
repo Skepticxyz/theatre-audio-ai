@@ -1,0 +1,2 @@
+experiment_id,scope,model_id,checkpoint_revision,train_rows,test_rows,steps,base_strict_correct,adapter_strict_correct,base_token_loss,adapter_token_loss,provenance_status,project_safety_evaluated
+qwen3-audio-flashcards-independent-20261226,independent_educational_text_qa,Qwen/Qwen3-0.6B,c1899de289a04d12100db370d81485cdf75e47ca,48,24,24,1,10,3.3576884672675336,0.7613952814693182,partial_source_and_timestamps,false

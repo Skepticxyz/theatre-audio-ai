@@ -40,7 +40,7 @@ The chat interface currently uses a **deterministic command parser** for a limit
 - Improving workflows for sound engineers and production teams.
 - Expanding documentation and examples based on verified capabilities.
 
-The optional training script and benchmark tools are research infrastructure. Their presence does not mean a model has been successfully trained, integrated, or shown to perform well. The LoRA script currently uses project-specific message serialization, not a validated model-specific tokenizer chat template or native tool-call schema; it is not ready for production tool-calling training until that format is implemented and tested for the selected checkpoint. See the [model experiment protocol](docs/MODEL_EXPERIMENTS.md) for how results must be recorded.
+The legacy LoRA script is experimental and uses handwritten role markers. The separate v2 path now verifies Qwen's actual tokenizer, family-locked data, completion-only masks and Transformers Trainer dataloaders without training. An independent educational flashcard experiment improved strict short-answer matches from 1/24 to 10/24; this is **not** a theatre safety or production-use result and the adapter has not been integrated. See the [changelog](CHANGELOG.md), [experiment protocol](docs/MODEL_EXPERIMENTS.md), and [hardware / scale plan](docs/TRAINING_HARDWARE_AND_SCALE.md).
 
 ## Safety comes first
 

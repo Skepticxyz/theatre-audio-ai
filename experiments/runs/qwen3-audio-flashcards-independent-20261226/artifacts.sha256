@@ -1,0 +1,5 @@
+# Digests of artifacts held in the private owner archive; these files are not in Git.
+64c27ad4de885354cc30f7344633f1bc8baa3938533fff0aeebd0088875f30a7  Qwen-Audio-Training.zip
+ec57bb46d6f915be21aa12cd5fe090e068d515a76157b3e1eff9782ff5bc26cb  run/adapter/adapter_model.safetensors
+802d07f77494c0617f31212d529f5d846f41f082bf2b2dbef14acf7c56db0eca  train.jsonl
+e9b50a5f6d987ca1774ad76ca6bbcf4296ae0473709e2789e180d5d23dcb582f  test.jsonl

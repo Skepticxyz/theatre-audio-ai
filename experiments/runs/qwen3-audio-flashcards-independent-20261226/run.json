@@ -1,0 +1,105 @@
+{
+  "experiment_id": "qwen3-audio-flashcards-independent-20261226",
+  "status": "completed",
+  "record_scope": "independent educational text QA; artifact and recorded-score verification, not independently rerun",
+  "provenance_status": "partial; exact source git SHA, UTC start/end, host identifiers not recorded",
+  "timestamps": {
+    "started_at_utc": null,
+    "completed_at_utc": null,
+    "archive_date_local": "2026-12-26"
+  },
+  "source": {
+    "repository": null,
+    "branch": null,
+    "git_commit": null,
+    "benchmark_script_revision": null,
+    "description": "Independent archived offline experiment; not the merged project trainer."
+  },
+  "model": {
+    "model_id": "Qwen/Qwen3-0.6B",
+    "checkpoint_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+    "license": "Apache-2.0 (base model only)",
+    "quantization": "none",
+    "runtime": "Transformers + PEFT",
+    "adapter_revision": "ec57bb46d6f915be21aa12cd5fe090e068d515a76157b3e1eff9782ff5bc26cb"
+  },
+  "dataset": {
+    "dataset_id": "independent-synthetic-audio-flashcards",
+    "version": null,
+    "source_url": null,
+    "license": null,
+    "rights_status": "reported original synthetic; no production material; no project dataset publication approval inferred",
+    "split_manifest": {
+      "train_rows": 48,
+      "test_rows": 24,
+      "train_sha256": "802d07f77494c0617f31212d529f5d846f41f082bf2b2dbef14acf7c56db0eca",
+      "test_sha256": "e9b50a5f6d987ca1774ad76ca6bbcf4296ae0473709e2789e180d5d23dcb582f",
+      "exact_normalized_prompt_overlap": 0,
+      "shared_answer_strings": 11,
+      "semantic_overlap": "some concepts rephrased"
+    },
+    "preprocessing_revision": null
+  },
+  "task": {
+    "name": "educational_audio_flashcard_text_qa",
+    "label_schema": "short term, label or number",
+    "thresholds": {
+      "strict_exact_match": true,
+      "stop_token_required": true
+    },
+    "random_seed": 421
+  },
+  "environment": {
+    "hardware_id": null,
+    "cpu": null,
+    "gpu": "none (CPU run)",
+    "memory_total_mib": 8192,
+    "os": "Linux x86-64 (reported)",
+    "driver": null,
+    "python": "3.12 (reported)",
+    "framework_versions": {
+      "transformers": "5.27.1",
+      "peft": "0.19.1",
+      "tokenizers": "0.23.3",
+      "accelerate": "1.16.0",
+      "torch": "2.11.0+cpu",
+      "huggingface_hub": "2.4.0"
+    }
+  },
+  "configuration": {
+    "epochs": 2,
+    "batch_size": 4,
+    "precision": "float32",
+    "max_sequence_length": 128,
+    "optimizer": "AdamW",
+    "learning_rate": 0.00035,
+    "weight_decay": 0.01,
+    "gradient_norm_clip": 1,
+    "optimizer_steps": 24,
+    "trainable_parameters": 573440,
+    "lora": {
+      "rank": 8,
+      "alpha": 16,
+      "dropout": 0,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "layer_range": [
+        14,
+        27
+      ]
+    },
+    "thinking_enabled": false,
+    "decoding": "greedy",
+    "max_new_tokens": 12
+  },
+  "artifacts": {
+    "uri": null,
+    "sha256": "64c27ad4de885354cc30f7344633f1bc8baa3938533fff0aeebd0088875f30a7",
+    "adapter_sha256": "ec57bb46d6f915be21aa12cd5fe090e068d515a76157b3e1eff9782ff5bc26cb",
+    "log_uri": null,
+    "storage": "private owner archive; no GitHub weights, private URLs, raw rows or answers"
+  },
+  "notes": "Educational comparison only; all safety metrics and theatre deployment claims remain unmeasured. Exact run timestamps, source revision, hardware CPU model, measured peak memory and token throughput are unavailable."
+}
