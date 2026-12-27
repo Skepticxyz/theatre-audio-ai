@@ -2,6 +2,15 @@
 
 This is a student-led, local-first research prototype to support theatre sound engineers, not to replace them or control live shows. Entries describe verified changes, not announcements of product readiness. No project license has been selected; see the [README](README.md).
 
+## Unreleased — 2026-12-27 (UTC)
+
+### Qwen3 v2 CPU verification
+
+- [PR #27](https://github.com/Skepticxyz/theatre-audio-ai/pull/27) fixes the [zero-job failure on main](https://github.com/Skepticxyz/theatre-audio-ai/actions/runs/52046434318). Two `run` values quoted only the executable path. Literal YAML blocks keep each whole command together. The general test job now parses the dedicated workflow independently.
+- The [first repaired run](https://github.com/Skepticxyz/theatre-audio-ai/actions/runs/52054059204) passed on Linux x86-64, macOS arm64 and Windows x64 at `0e2bd48`. Each ran 18 data checks and 11 Trainer/PEFT checks. A follow-up adds a separate regression for special tokens in prompts and targets. The [tokenizer smoke](https://github.com/Skepticxyz/theatre-audio-ai/actions/runs/52054059346) passed 11 fixtures across all nine decisions. The [general tests](https://github.com/Skepticxyz/theatre-audio-ai/actions/runs/52054059190) and [security regression](https://github.com/Skepticxyz/theatre-audio-ai/actions/runs/52054059171) also passed.
+- Locked the CPU wheel hashes, updated Torch and setuptools, added a release audit, and checked the five public tokenizer files against SHA-256 before loading. The loader now distinguishes examples from batches. Both entry points identify the dataset, manifest and holdout index by hash.
+- Verified exact JSON and EOS supervision, padding, disjoint fixture families and Trainer membership. A tiny local PEFT probe verified LoRA placement and frozen base parameters. **Zero optimizer steps.** No model quality measurement, training approval or promotion. See [readiness and five priorities](docs/TRAINER_V2_INTEGRATION.md) and [outstanding work](docs/CODING_AGENT_WORKFLOW.md#current-repository-review-items).
+
 ## Unreleased — 2026-12-26 (ET)
 
 ### Evidence and progress

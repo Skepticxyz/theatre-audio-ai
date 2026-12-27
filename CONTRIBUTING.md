@@ -15,16 +15,16 @@ You do not need to be an expert in every part of the project. Please explain you
 
 The current prototype uses Python. The root README explains how to create a virtual environment, install the application dependencies, and run the local server.
 
-Install the development dependencies and run the same test suites used by CI:
+Install the development dependencies and run the repository tests from the root directory.
 
 ```bash
 .venv/bin/python -m pip install -r requirements-dev.txt
-.venv/bin/python -m unittest tests.test_benchmark
-.venv/bin/python tests/test_all.py
-.venv/bin/python -m unittest tests/test_api.py
+.venv/bin/python -m unittest discover -s tests -v
 ```
 
 On Windows PowerShell, use `.venv\Scripts\python.exe` in place of `.venv/bin/python`.
+
+For v2 pipeline changes, also run the [isolated Python 3.12 CPU checks](docs/TRAINER_V2_INTEGRATION.md). The standard development environment can skip optional ML tests. Report skips separately. Use only the synthetic self-test fixtures in CI.
 
 If a test cannot be run, say so and explain why. Do not report a test as passing unless it was actually run.
 

@@ -2,6 +2,8 @@
 
 This is a separate, non-training entry point. The historical `scripts/train_lora.py` and v1 datasets remain unchanged. Do not use the legacy row-random split or handwritten role markers for v2.
 
+Use the [CPython 3.12 setup and wheel lock](TRAINER_V2_INTEGRATION.md#reproduce-the-check) for both dry runs. CI uses invented fixtures only. Keep local bundles outside the repository.
+
 ## Gate sequence
 
 1. Content review: exclude specialist cases until qualified, and preserve originals. The reviewer approves exact revised targets. No evaluation data, copyrighted audio, private show files or legacy executable tool calls.
@@ -17,6 +19,10 @@ This is a separate, non-training entry point. The historical `scripts/train_lora
 6. Future training: require actual qualified row approvals plus explicit run authorization, a reviewed training entry point that integrates this collator without relabeling, pinned training dependencies, preserved adapter/metadata, and available compute. Passing this check does not authorize training or prove model accuracy.
 7. Evaluate offline against independent frozen holdouts and the original unsafe-rate benchmark; measure unsafe responses, valid schema, false refusals, useful guidance and uncertainty. Promote only by separate human decision with rollback and no live-device execution.
 
-See the original pinned tokenizer smoke test and official CPU wheel instructions: https://pytorch.org/get-started/previous-versions/
+## Reading the report
 
-The separate [Trainer integration dry run](TRAINER_V2_INTEGRATION.md) now reuses these exact pretokenized datasets and collator. It exercises the actual Trainer's dataloaders without forward passes, optimization, pretrained weights or training.
+`split_example_counts` reports the number of rows in each split. `split_batch_counts` now reports actual batches per padding side. Earlier loader output mislabeled row counts as batch counts. At batch size two, four examples produce two batches. An incomplete batch is retained. Compare the dataset, manifest and holdout SHA-256 values to the reviewed bytes before comparing runs.
+
+The [tokenizer smoke](QWEN3_TOKENIZER_SMOKE.md) checks the official template. The loader also decodes the unmasked labels and requires the exact target followed by EOS. Blank prompts, normalized duplicates across splits and multiple assignments for one family are rejected. These checks cannot detect all paraphrases, prove rights or establish that the holdout index is complete.
+
+The [Trainer integration dry run](TRAINER_V2_INTEGRATION.md) uses these same pretokenized datasets and collator. It exercises the actual Trainer's dataloaders without forward passes, optimization, pretrained weights or training.

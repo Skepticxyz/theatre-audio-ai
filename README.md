@@ -160,16 +160,16 @@ Every `/api/` route requires an `Authorization: Bearer <token>` header using the
 
 ## Run the tests
 
-Install the development dependencies, then run the same three test suites used by GitHub Actions:
+Install the development dependencies and run the full test discovery from the repository root.
 
 ```bash
 .venv/bin/python -m pip install -r requirements-dev.txt
-.venv/bin/python -m unittest tests.test_benchmark
-.venv/bin/python tests/test_all.py
-.venv/bin/python -m unittest tests/test_api.py
+.venv/bin/python -m unittest discover -s tests -v
 ```
 
 The API test suite also checks the WAV fixtures in `tests/fixtures/wav/`. GitHub Actions additionally runs dependency and secret scans; the checks on a pull request are the authoritative result for that commit. On Windows PowerShell, replace `.venv/bin/python` in the commands above with `.venv\Scripts\python.exe`.
+
+The development setup skips tests that require the optional ML runtime. Follow the [Qwen3 v2 CPU dry run and training readiness guide](docs/TRAINER_V2_INTEGRATION.md) in a separate Python 3.12 environment to check the pinned tokenizer, grouped data, completion masks, Trainer and PEFT. These checks do not start training.
 
 ## Project documentation
 
