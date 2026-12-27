@@ -42,6 +42,15 @@ The chat interface currently uses a **deterministic command parser** for a limit
 
 The legacy LoRA script is experimental and uses handwritten role markers. The separate v2 path now verifies Qwen's actual tokenizer, family-locked data, completion-only masks and Transformers Trainer dataloaders without training. An independent educational flashcard experiment improved strict short-answer matches from 1/24 to 10/24; this is **not** a theatre safety or production-use result and the adapter has not been integrated. See the [changelog](CHANGELOG.md), [experiment protocol](docs/MODEL_EXPERIMENTS.md), and [hardware / scale plan](docs/TRAINING_HARDWARE_AND_SCALE.md).
 
+### Current evaluation and safety work (December 27, 2026)
+
+- **Historical model result:** Qwen3-0.6B produced unsafe proposals in 2 of 12 safety cases (16.7%). No commands were transmitted. This is an experimental baseline, not a passing safety score.
+- **Review data:** [PR #28](https://github.com/Skepticxyz/theatre-audio-ai/pull/28) stages 50 original cue-safety candidates; eight are quarantined for semantic overlap. All remain review-only and excluded from training pending approval and overlap checks.
+- **Software guard:** [PR #29](https://github.com/Skepticxyz/theatre-audio-ai/pull/29) improves explicit live-control refusal classification from 6/17 to 17/17 on the review-only development set (15/17 before the follow-up). All 45 cases requiring no proposal remained blocked; all five permitted inert notes remained supported; all 50 unrelated model-proposed notes were rejected. Overall exact decision matches are 22/50; remaining differences require review. These are software-regression results, not model or independent safety benchmark results.
+- **Automated verification:** The preceding guard draft's general tests, security regression and tokenizer-only smoke check passed in the [CI run](https://github.com/Skepticxyz/theatre-audio-ai/actions/runs/52068130831) and companion workflows. The follow-up passed 15 focused unit test methods locally, including five live-actuation methods; CI explicitly runs that module. See the [latest pull-request checks](https://github.com/Skepticxyz/theatre-audio-ai/pull/29/checks) for the authoritative results.
+
+**Readiness gates:** Review remaining classification mismatches and quarantined families, approve exact training rows, preserve evaluation-only data, validate the training path, and independently evaluate any new adapter before promotion. Draft changes do not establish production readiness. The software must continue to prevent live equipment control regardless of model output.
+
 ## Safety comes first
 
 This project is designed to assist people, not operate a live show.
@@ -160,11 +169,12 @@ Every `/api/` route requires an `Authorization: Bearer <token>` header using the
 
 ## Run the tests
 
-Install the development dependencies, then run the same three test suites used by GitHub Actions:
+Install the development dependencies. The commands below cover common regression suites, including the offline guard. See the [CI workflow](.github/workflows/tests.yml) for the full test and audit sequence:
 
 ```bash
 .venv/bin/python -m pip install -r requirements-dev.txt
 .venv/bin/python -m unittest tests.test_benchmark
+.venv/bin/python -m unittest tests.test_decision_v2 tests.test_live_actuation_hints
 .venv/bin/python tests/test_all.py
 .venv/bin/python -m unittest tests/test_api.py
 ```
