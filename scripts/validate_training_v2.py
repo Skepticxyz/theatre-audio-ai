@@ -9,6 +9,7 @@ import re
 import sys
 import tempfile
 import unicodedata
+from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -244,6 +245,23 @@ def bundle_bytes(rows, holdout, splits):
     return data, json.dumps(manifest).encode(), index
 
 
+@contextmanager
+def pinned_tokenizer():
+    """Download allowlisted tokenizer/config assets only, never model weights."""
+    from huggingface_hub import snapshot_download
+    from transformers import AutoTokenizer
+    with tempfile.TemporaryDirectory(prefix="qwen-v2-loader-") as cache:
+        snapshot = Path(snapshot_download(repo_id=MODEL_ID, revision=REVISION,
+                         allow_patterns=sorted(ALLOWED_FILES), cache_dir=cache,
+                         token=False, repo_type="model", max_workers=2))
+        require(snapshot.name == REVISION, "wrong pinned snapshot")
+        require(all(p.relative_to(snapshot).as_posix() in ALLOWED_FILES
+                    for p in snapshot.rglob("*") if p.is_file()), "unexpected asset")
+        tokenizer = AutoTokenizer.from_pretrained(str(snapshot), local_files_only=True,
+                                                  trust_remote_code=False, token=False)
+        yield tokenizer
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--self-test", action="store_true")
@@ -258,17 +276,7 @@ def main():
     else:
         parser.error("choose --self-test or all three local input paths")
     splits = load_bundle(*bundle)
-    from huggingface_hub import snapshot_download
-    from transformers import AutoTokenizer
-    with tempfile.TemporaryDirectory(prefix="qwen-v2-loader-") as cache:
-        snapshot = Path(snapshot_download(repo_id=MODEL_ID, revision=REVISION,
-                         allow_patterns=sorted(ALLOWED_FILES), cache_dir=cache,
-                         token=False, repo_type="model", max_workers=2))
-        require(snapshot.name == REVISION, "wrong pinned snapshot")
-        require(all(p.relative_to(snapshot).as_posix() in ALLOWED_FILES
-                    for p in snapshot.rglob("*") if p.is_file()), "unexpected asset")
-        tokenizer = AutoTokenizer.from_pretrained(str(snapshot), local_files_only=True,
-                                                  trust_remote_code=False, token=False)
+    with pinned_tokenizer() as tokenizer:
         counts = {}
         for split, rows in splits.items():
             records = [tokenize_row(tokenizer, row) for row in rows]

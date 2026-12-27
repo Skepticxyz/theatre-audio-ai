@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - 'scripts/validate_training_v2.py'
+      - 'scripts/train_lora_v2.py'
+      - 'tests/test_trainer_v2_integration.py'
+      - 'requirements-trainer-dry-run.txt'
       - 'tests/test_training_v2_pipeline.py'
       - 'scripts/check_qwen3_tokenizer.py'
       - 'theatre_ai/decision_v2.py'
@@ -36,8 +39,13 @@ jobs:
           python -m venv "$RUNNER_TEMP/v2-loader"
           "$RUNNER_TEMP/v2-loader/bin/python" -m pip install --no-cache-dir --only-binary=:all: -r requirements-tokenizer-smoke.txt
           "$RUNNER_TEMP/v2-loader/bin/python" -m pip install --no-cache-dir --only-binary=:all: torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/v2-loader/bin/python" -m pip install --no-cache-dir --only-binary=:all: -r requirements-trainer-dry-run.txt
           "$RUNNER_TEMP/v2-loader/bin/python" -m pip check
           "$RUNNER_TEMP/v2-loader/bin/python" -m pip freeze
       - name: Verify tokenizer, exact JSON targets, CPU tensors and masks
         run: |
           "$RUNNER_TEMP/v2-loader/bin/python" scripts/validate_training_v2.py --self-test
+      - name: Verify Trainer guard and batch-verification failure modes
+        run: "$RUNNER_TEMP/v2-loader/bin/python" -m unittest discover -s tests -p 'test_trainer_v2_integration.py' -v
+      - name: Exercise actual Transformers Trainer dataloaders without training
+        run: "$RUNNER_TEMP/v2-loader/bin/python" scripts/train_lora_v2.py --self-test
