@@ -23,6 +23,8 @@ jobs:
           cache: pip
       - name: Install project requirements
         run: python -m pip install --upgrade pip pip-audit detect-secrets && python -m pip install -r requirements-dev.txt
+      - name: Check Qwen3 workflow syntax and dry-run safeguards
+        run: python -m unittest tests.test_qwen3_workflow
       - name: Audit runtime dependencies
         run: pip-audit -r requirements.txt
       - name: Audit development dependencies
