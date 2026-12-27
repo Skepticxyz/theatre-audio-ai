@@ -73,6 +73,10 @@ The core application is intended for desktop computers, including macOS Apple Si
 - Git, if you want to clone the repository.
 - Docker is optional.
 
+### Hardware
+
+The current CPU-only toolkit targets 64-bit Apple Silicon and Intel/AMD x86 computers; a dedicated GPU is optional. Start with 8 GB memory for small workloads and preferably 16 GB for development. See [hardware requirements and platform compatibility](docs/HARDWARE_REQUIREMENTS.md) for detailed memory, storage, inference and training guidance. These are planning targets, not certified minimums.
+
 ### Run with Python
 
 The API requires a secret bearer token of at least 32 characters. The browser asks for this token when the page opens. Generate one before starting the server, and keep it private.
