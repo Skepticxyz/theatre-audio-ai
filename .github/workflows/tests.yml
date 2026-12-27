@@ -31,6 +31,8 @@ jobs:
         run: pip-audit -r requirements-dev.txt
       - name: Audit training dependencies
         run: pip-audit -r requirements-training.txt
+      - name: Audit pinned Qwen3 dry-run releases without installing ML packages
+        run: pip-audit --require-hashes --disable-pip -r requirements-trainer-dry-run.lock
       - name: Scan tracked files for secrets
         shell: bash
         run: |

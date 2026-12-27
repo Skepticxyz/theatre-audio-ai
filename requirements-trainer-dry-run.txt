@@ -1,3 +1,6 @@
-# CPU torch installed separately from the official CPU wheel index.
--r requirements-tokenizer-smoke.txt
-accelerate==1.16.0
+# Locked CPU dry run. Require the same versions as the isolated tokenizer smoke.
+--only-binary=:all:
+--require-hashes
+--find-links https://download.pytorch.org/whl/cpu/torch/
+-c requirements-tokenizer-smoke.txt
+-r requirements-trainer-dry-run.lock

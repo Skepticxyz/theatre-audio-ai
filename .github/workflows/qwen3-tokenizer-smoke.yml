@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/check_qwen3_tokenizer.py'
+      - 'scripts/qwen3-tokenizer.sha256'
       - 'requirements-tokenizer-smoke.txt'
       - '.github/workflows/qwen3-tokenizer-smoke.yml'
       - 'theatre_ai/decision_v2.py'

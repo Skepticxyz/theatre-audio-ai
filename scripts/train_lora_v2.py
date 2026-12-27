@@ -19,8 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from scripts.validate_training_v2 import (
-    CompletionCollator, MODEL_ID, REVISION, bundle_bytes, fixtures, load_bundle,
-    pinned_tokenizer, read_bounded, require, sha, tokenize_row,
+    CompletionCollator, MODEL_ID, REVISION, bundle_bytes, bundle_hashes, fixtures, load_bundle,
+    pinned_tokenizer, read_bounded, require, tokenize_row,
 )
 
 SEED = 20261225
@@ -85,13 +85,26 @@ def blocked(*args, **kwargs):
     raise RuntimeError("TRAINING_DISABLED: only dataloader inspection is authorized")
 
 
-def run_trainer_dry_run(tokenizer, splits, side):
+def make_probe(vocab_size, pad_id, eos_id):
+    """Tiny, locally initialized architecture for interface checks only."""
     import torch
-    from transformers import Qwen3Config, Qwen3ForCausalLM, Trainer, TrainingArguments
+    from transformers import Qwen3Config, Qwen3ForCausalLM
 
     class NoForwardProbe(Qwen3ForCausalLM):
         def forward(self, input_ids=None, attention_mask=None, labels=None, **kwargs):
             return blocked()
+
+    torch.manual_seed(SEED)
+    return NoForwardProbe(Qwen3Config(
+        vocab_size=vocab_size, hidden_size=16, intermediate_size=32,
+        num_hidden_layers=1, num_attention_heads=2, num_key_value_heads=1,
+        head_dim=8, max_position_embeddings=1024, tie_word_embeddings=True,
+        pad_token_id=pad_id, eos_token_id=eos_id,
+    ))
+
+
+def run_trainer_dry_run(tokenizer, splits, side):
+    from transformers import Trainer, TrainingArguments
 
     class NoTrainingTrainer(Trainer):
         # A structural guard, not a claim that user-editable code is a sandbox.
@@ -104,15 +117,7 @@ def run_trainer_dry_run(tokenizer, splits, side):
         create_optimizer_and_scheduler = blocked
         save_model = blocked
 
-    # No from_pretrained call and no real model weights. Tiny Qwen architecture
-    # checks Trainer's model-facing interface, never executes a forward pass.
-    torch.manual_seed(SEED)
-    probe = NoForwardProbe(Qwen3Config(
-        vocab_size=len(tokenizer), hidden_size=16, intermediate_size=32,
-        num_hidden_layers=1, num_attention_heads=2, num_key_value_heads=1,
-        head_dim=8, max_position_embeddings=1024, tie_word_embeddings=True,
-        pad_token_id=tokenizer.pad_token_id, eos_token_id=tokenizer.eos_token_id,
-    ))
+    probe = make_probe(len(tokenizer), tokenizer.pad_token_id, tokenizer.eos_token_id)
     inputs = prepared_trainer_inputs(tokenizer, splits, side)
     with tempfile.TemporaryDirectory(prefix="taai-trainer-probe-") as directory:
         args = TrainingArguments(
@@ -168,7 +173,7 @@ def main():
         counts = {side: run_trainer_dry_run(tokenizer, splits, side) for side in ("left", "right")}
     print(json.dumps({
         "status": "trainer_integration_passed", "model": MODEL_ID, "revision": REVISION,
-        "dataset_sha256": sha(bundle[0]), "counts": counts,
+        **bundle_hashes(bundle), "counts": counts, "seed": SEED,
         "transformers": importlib.metadata.version("transformers"),
         "accelerate": importlib.metadata.version("accelerate"),
         "torch": importlib.metadata.version("torch"),

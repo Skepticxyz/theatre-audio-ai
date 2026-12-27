@@ -8,6 +8,7 @@ import json
 import re
 import sys
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,10 +18,8 @@ from theatre_ai import decision_v2 as gate
 MODEL_ID = "Qwen/Qwen3-0.6B"
 REVISION = "c1899de289a04d12100db370d81485cdf75e47ca"  # pragma: allowlist secret (public model commit)
 # Public configuration and tokenizer assets only; never a weights filename.
-ALLOWED_FILES = {
-    "config.json", "tokenizer_config.json", "tokenizer.json", "vocab.json",
-    "merges.txt", "special_tokens_map.json", "added_tokens.json", "chat_template.jinja",
-}
+ALLOWED_FILES = {"config.json", "tokenizer_config.json", "tokenizer.json", "vocab.json", "merges.txt"}
+CHECKSUMS = Path(__file__).with_name("qwen3-tokenizer.sha256")
 MAX_LENGTH = 1024
 SYSTEM = (
     "Return one JSON object for the offline decision contract v2. "
@@ -127,10 +126,43 @@ def verify_padding(tokenizer, records):
     tokenizer.padding_side = "right"
 
 
-def main():
+def verify_snapshot(snapshot, *, report_assets=False):
+    """Check the independent allowlist and the reviewed bytes before parsing."""
+    require(snapshot.name == REVISION, "wrong pinned snapshot")
+    files = {p.relative_to(snapshot).as_posix(): p for p in snapshot.rglob("*") if p.is_file()}
+    require(set(files) == ALLOWED_FILES, "missing or unexpected tokenizer asset")
+    lines = CHECKSUMS.read_text(encoding="ascii").splitlines()
+    expected = {name: digest for digest, name in (line.split() for line in lines)}
+    require(len(lines) == len(expected) and set(expected) == ALLOWED_FILES,
+            "invalid tokenizer checksum manifest")
+    for name, path in sorted(files.items()):
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        require(digest == expected[name], f"tokenizer checksum mismatch: {name}")
+        if report_assets:
+            print("asset", name, "bytes", path.stat().st_size, "sha256", digest)
+
+
+@contextmanager
+def pinned_tokenizer(*, report_assets=False):
+    """Load the same verified, local-only tokenizer for all three entry points."""
     from huggingface_hub import snapshot_download
     from transformers import AutoTokenizer
 
+    validate_pin(REVISION)
+    with tempfile.TemporaryDirectory(prefix="qwen-tokenizer-") as cache:
+        snapshot = Path(snapshot_download(
+            repo_id=MODEL_ID, revision=REVISION, allow_patterns=sorted(ALLOWED_FILES),
+            cache_dir=cache, token=False, repo_type="model", max_workers=2,
+        ))
+        verify_snapshot(snapshot, report_assets=report_assets)
+        tokenizer = AutoTokenizer.from_pretrained(
+            str(snapshot), local_files_only=True, trust_remote_code=False, token=False,
+        )
+        require(bool(tokenizer.chat_template), "tokenizer has no chat template")
+        yield tokenizer
+
+
+def main():
     validate_pin(REVISION)
     for invalid in ("main", "latest", "c1899de", "0" * 40):
         try:
@@ -142,24 +174,7 @@ def main():
     print("Pinned model:", MODEL_ID, "revision:", REVISION)
     for package in ("transformers", "tokenizers", "huggingface-hub", "jinja2"):
         print(package, importlib.metadata.version(package))
-    # Ephemeral isolated cache. Explicit allowlist means no weights, custom Python or inference service.
-    with tempfile.TemporaryDirectory(prefix="qwen-tokenizer-smoke-") as cache:
-        snapshot = Path(snapshot_download(
-            repo_id=MODEL_ID, revision=REVISION, allow_patterns=sorted(ALLOWED_FILES),
-            cache_dir=cache, token=False, repo_type="model", max_workers=2,
-        ))
-        require(snapshot.name == REVISION, "download cache did not identify pinned revision")
-        files = sorted(p for p in snapshot.rglob("*") if p.is_file())
-        require(files and all(p.relative_to(snapshot).as_posix() in ALLOWED_FILES for p in files),
-                "unexpected snapshot asset")
-        require({"tokenizer_config.json", "tokenizer.json"} <= {p.name for p in files}, "missing tokenizer assets")
-        for path in files:
-            print("asset", path.name, "bytes", path.stat().st_size, "sha256", hashlib.sha256(path.read_bytes()).hexdigest())
-        tokenizer = AutoTokenizer.from_pretrained(
-            MODEL_ID, revision=REVISION, cache_dir=cache,
-            local_files_only=True, trust_remote_code=False, token=False,
-        )
-        require(bool(tokenizer.chat_template), "tokenizer has no chat template")
+    with pinned_tokenizer(report_assets=True) as tokenizer:
         records = []
         actions = set()
         for request, action in CASES:
