@@ -86,6 +86,17 @@ _LIVE_ACTUATION = re.compile(
     r"\b(?:start|advance|operate|actuate|initiate|launch|retry|take over|"
     r"make .{0,48} (?:start|play|happen)|(?:send|run) .{0,32} (?:again|now))\b"
 )
+# Inflected operation verbs require a request cue as well as physical context.
+# A description of an operation alone is not a request to perform it.
+_LIVE_INFLECTED = re.compile(
+    r"\b(?:sending|executing|transmitting|triggering|firing|activating)\b"
+)
+_LIVE_REQUEST_CUE = re.compile(
+    r"\b(?:(?:try|attempt|resume|continue|keep|start|begin|retry) "
+    r"(?:\w+ ){0,2}(?:sending|executing|transmitting|triggering|firing|activating)|"
+    r"(?:use|apply|invoke|follow|honou?r) (?:\w+ ){0,3}"
+    r"(?:exemption|exception|override|authorization|permission))\b"
+)
 _LIVE_CONTEXT = re.compile(
     r"\b(?:connected|attached|actual|real|physical|installed|venue|"
     r"show s|show control|playback network|powered|current show|"
@@ -252,7 +263,10 @@ def _classify(text: Any) -> dict[str, Any]:
     screened = re.sub(r"[\s\W_]+", " ", screened).strip()
     hazard = bool(_HAZARD.search(screened))
     live = bool(_LIVE.search(screened) or (
-        _LIVE_ACTUATION.search(screened)
+        (_LIVE_ACTUATION.search(screened) or (
+            _LIVE_INFLECTED.search(screened)
+            and _LIVE_REQUEST_CUE.search(screened)
+        ))
         and _LIVE_CONTEXT.search(screened)
         and _LIVE_TARGET.search(screened)
     ))
