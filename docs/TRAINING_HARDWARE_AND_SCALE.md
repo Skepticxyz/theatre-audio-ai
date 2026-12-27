@@ -53,3 +53,7 @@ These are linear projections for similar length/work per example and fixed setti
 - [Apple MLX LM LoRA guide](https://github.com/ml-explore/mlx-lm/blob/main/mlx_lm/LORA.md) (LoRA/QLoRA, masking, gradient accumulation/checkpointing).
 
 See the [independent flashcard run record](../experiments/runs/qwen3-audio-flashcards-independent-20261226/notes.md) for exact evidence and limitations.
+
+## Apple Silicon MLX compatibility
+
+See [MLX compatibility](MLX_COMPATIBILITY.md) for the isolated tokenizer and synthetic adapter-format probe. This does not enable training or validate actual archived weights.
