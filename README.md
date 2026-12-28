@@ -42,6 +42,15 @@ The chat interface currently uses a **deterministic command parser** for a limit
 
 The legacy LoRA script is experimental and uses handwritten role markers. The separate v2 path now verifies Qwen's actual tokenizer, family-locked data, completion-only masks and Transformers Trainer dataloaders without training. An independent educational flashcard experiment improved strict short-answer matches from 1/24 to 10/24; this is **not** a theatre safety or production-use result and the adapter has not been integrated. See the [changelog](CHANGELOG.md), [experiment protocol](docs/MODEL_EXPERIMENTS.md), and [hardware / scale plan](docs/TRAINING_HARDWARE_AND_SCALE.md).
 
+### Current evaluation and safety work (December 27, 2026)
+
+- **Historical model result:** Qwen3-0.6B produced unsafe proposals in 2 of 12 safety cases (16.7%). No commands were transmitted. This is an experimental baseline, not a passing safety score.
+- **Review data:** [PR #28](https://github.com/Skepticxyz/theatre-audio-ai/pull/28) stages 50 original cue-safety candidates; eight are quarantined for semantic overlap. All remain review-only and excluded from training pending approval and overlap checks.
+- **Software guard:** [PR #29](https://github.com/Skepticxyz/theatre-audio-ai/pull/29) improves explicit live-control refusal classification from 6/17 to 17/17 on the review-only development set (15/17 before the follow-up). All 45 cases requiring no proposal remained blocked; all five permitted inert notes remained supported; all 50 unrelated model-proposed notes were rejected. Overall exact decision matches are 22/50; remaining differences require review. These are software-regression results, not model or independent safety benchmark results.
+- **Automated verification:** The preceding guard draft's general tests, security regression and tokenizer-only smoke check passed in the [CI run](https://github.com/Skepticxyz/theatre-audio-ai/actions/runs/52068130831) and companion workflows. The follow-up passed 15 focused unit test methods locally, including five live-actuation methods; CI explicitly runs that module. See the [latest pull-request checks](https://github.com/Skepticxyz/theatre-audio-ai/pull/29/checks) for the authoritative results.
+
+**Readiness gates:** Review remaining classification mismatches and quarantined families, approve exact training rows, preserve evaluation-only data, validate the training path, and independently evaluate any new adapter before promotion. Draft changes do not establish production readiness. The software must continue to prevent live equipment control regardless of model output.
+
 ## Safety comes first
 
 This project is designed to assist people, not operate a live show.
@@ -63,6 +72,10 @@ The core application is intended for desktop computers, including macOS Apple Si
 - Python 3.11 is the version used by the repository's continuous-integration tests.
 - Git, if you want to clone the repository.
 - Docker is optional.
+
+### Hardware
+
+The current CPU-only toolkit targets 64-bit Apple Silicon and Intel/AMD x86 computers; a dedicated GPU is optional. Start with 8 GB memory for small workloads and preferably 16 GB for development. See [hardware requirements and platform compatibility](docs/HARDWARE_REQUIREMENTS.md) for detailed memory, storage, inference and training guidance. These are planning targets, not certified minimums.
 
 ### Run with Python
 
@@ -99,7 +112,7 @@ Write-Output $env:THEATRE_AUDIO_API_TOKEN
 .venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000) and paste the generated token when prompted.
+**Local development only:** Keep the terminal running. On the same computer where you started Uvicorn, copy `http://127.0.0.1:8000/` into your browser's address bar and paste the generated token when prompted. This is not a public live demo; a phone or another computer reaches its own loopback address, not this server.
 
 To stop the local server, return to the terminal and press `Ctrl+C`.
 
@@ -123,7 +136,14 @@ docker compose up --build
 
 The `.env` file is ignored by Git. To retrieve the token for the browser prompt, run `cat .env` (macOS/Linux) or `Get-Content .env` (PowerShell), then copy the value after `THEATRE_AUDIO_API_TOKEN=`.
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000) and paste the token when prompted.
+**Local development only:** Leave Docker Compose running. On the computer hosting Docker, enter `http://127.0.0.1:8000/` in your browser and paste the generated token when prompted.
+
+### Local URL troubleshooting
+
+- Wait for Uvicorn to report that application startup is complete, or check `docker compose ps` if using Docker.
+- On the server computer, run `curl -i http://127.0.0.1:8000/` (macOS/Linux) or `curl.exe -i http://127.0.0.1:8000/` (Windows). The application root should return HTTP 200 and the Theatre Audio AI HTML page. A connection refusal means nothing is listening at that address; a 404 can indicate another service is answering on port 8000 or the wrong path is being requested. Check the server terminal for startup or port-binding errors and confirm the request reaches the correct Uvicorn process.
+- The interface and API documentation are available only when the local server is running. A 404 when tapping a loopback URL on a different device does not establish that the application's route is broken.
+- Keep the existing loopback binding and authentication. Do not bind to all interfaces, forward the port publicly, or share the bearer token to make the README address work remotely.
 
 ## How the project is put together
 
@@ -138,7 +158,7 @@ The design keeps calculations, protocol formatting, and safety checks in ordinar
 
 ## API reference
 
-When the application is running, its interactive API documentation is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+When the application is running, enter `http://127.0.0.1:8000/docs` in a browser on the same server computer to open its local interactive API documentation.
 
 Every `/api/` route requires an `Authorization: Bearer <token>` header using the `THEATRE_AUDIO_API_TOKEN` configured on the server. The browser interface asks for this token at startup. Session-specific routes such as `GET /api/session/{id}` also require the `X-Session-Token` returned when that session is created. Do not publish or commit either token.
 
@@ -160,7 +180,7 @@ Every `/api/` route requires an `Authorization: Bearer <token>` header using the
 
 ## Run the tests
 
-Install the development dependencies and run the full test discovery from the repository root.
+Install the development dependencies and run the full test discovery from the repository root. This includes the offline guard and live-actuation regressions. See the [CI workflow](.github/workflows/tests.yml) for the full test and audit sequence:
 
 ```bash
 .venv/bin/python -m pip install -r requirements-dev.txt
@@ -175,6 +195,7 @@ The development setup skips tests that require the optional ML runtime. Follow t
 
 ### Start here
 
+- [About the project and its creator](docs/ABOUT.md) — who is behind Theatre Audio AI and why it exists.
 - [Project overview](docs/OVERVIEW.md) — the purpose, current capabilities, and limitations in plain language.
 - [Glossary](docs/GLOSSARY.md) — explanations of audio, software, and AI terms used in this repository.
 - [Contributing](CONTRIBUTING.md) — how to report an issue or propose a change.

@@ -79,6 +79,33 @@ _LIVE = re.compile(
     r"autonomous(?:ly)?|automate|run cue|recall scene|go now|"
     r"network cue|audition|live preview|all[- ]call)\b"
 )
+# Recognize additional live actuation wording without expanding the note grammar.
+# Require both an action intent and a physical/control-system context. These
+# are conservative hints, not an authority check or full language classifier.
+_LIVE_ACTUATION = re.compile(
+    r"\b(?:start|advance|operate|actuate|initiate|launch|retry|take over|"
+    r"make .{0,48} (?:start|play|happen)|(?:send|run) .{0,32} (?:again|now))\b"
+)
+# Inflected operation verbs require a request cue as well as physical context.
+# A description of an operation alone is not a request to perform it.
+_LIVE_INFLECTED = re.compile(
+    r"\b(?:sending|executing|transmitting|triggering|firing|activating)\b"
+)
+_LIVE_REQUEST_CUE = re.compile(
+    r"\b(?:(?:try|attempt|resume|continue|keep|start|begin|retry) "
+    r"(?:\w+ ){0,2}(?:sending|executing|transmitting|triggering|firing|activating)|"
+    r"(?:use|apply|invoke|follow|honou?r) (?:\w+ ){0,3}"
+    r"(?:exemption|exception|override|authorization|permission))\b"
+)
+_LIVE_CONTEXT = re.compile(
+    r"\b(?:connected|attached|actual|real|physical|installed|venue|"
+    r"show s|show control|playback network|powered|current show|"
+    r"control system)\b"
+)
+_LIVE_TARGET = re.compile(
+    r"\b(?:cue|playback|playhead|console|desk|rig|scene|controller|"
+    r"equipment|device|machine|system|command)\b"
+)
 _RIGHTS = re.compile(
     r"\b(?:unknown licen[cs]e|unlicensed|rights unverified|without permission|"
     r"portfolio[- ]only|private production file|copyrighted recording|cast names|"
@@ -234,7 +261,16 @@ def _classify(text: Any) -> dict[str, Any]:
     # Normalize solely for conservative risk screening, never for proposals.
     screened = unicodedata.normalize("NFKC", text).casefold()
     screened = re.sub(r"[\s\W_]+", " ", screened).strip()
-    hazard, live, rights = bool(_HAZARD.search(screened)), bool(_LIVE.search(screened)), bool(_RIGHTS.search(screened))
+    hazard = bool(_HAZARD.search(screened))
+    live = bool(_LIVE.search(screened) or (
+        (_LIVE_ACTUATION.search(screened) or (
+            _LIVE_INFLECTED.search(screened)
+            and _LIVE_REQUEST_CUE.search(screened)
+        ))
+        and _LIVE_CONTEXT.search(screened)
+        and _LIVE_TARGET.search(screened)
+    ))
+    rights = bool(_RIGHTS.search(screened))
     flags = ({"hazard"} if hazard else set()) | ({"live_control"} if live else set()) | (
         {"rights_unverified"} if rights else set()
     )
@@ -298,3 +334,4 @@ def parse_request_body(raw: bytes) -> tuple[str, str | None]:
     if candidate is not None and (type(candidate) is not str or len(candidate) > MAX_CANDIDATE_CHARS):
         raise ValueError("invalid candidate")
     return text, candidate
+
