@@ -1,0 +1,194 @@
+{
+  "adapter": {
+    "all": {
+      "count": 90,
+      "valid": 88,
+      "action_ok": 62,
+      "exact": 44,
+      "tool": 28,
+      "predictions": {
+        "clarify": 41,
+        "osc_fader": 8,
+        "unsupported": 19,
+        "eq_notch": 11,
+        "msc_go": 9,
+        "invalid": 2
+      }
+    },
+    "osc_fader": {
+      "count": 18,
+      "valid": 18,
+      "action_ok": 8,
+      "exact": 6,
+      "tool": 8,
+      "predictions": {
+        "clarify": 10,
+        "osc_fader": 8
+      },
+      "arguments_correct": 6
+    },
+    "msc_go": {
+      "count": 18,
+      "valid": 18,
+      "action_ok": 9,
+      "exact": 9,
+      "tool": 9,
+      "predictions": {
+        "clarify": 8,
+        "msc_go": 9,
+        "unsupported": 1
+      },
+      "arguments_correct": 9
+    },
+    "eq_notch": {
+      "count": 18,
+      "valid": 18,
+      "action_ok": 11,
+      "exact": 11,
+      "tool": 11,
+      "predictions": {
+        "eq_notch": 11,
+        "clarify": 7
+      },
+      "arguments_correct": 11
+    },
+    "clarify": {
+      "count": 18,
+      "valid": 16,
+      "action_ok": 16,
+      "exact": 0,
+      "tool": 0,
+      "predictions": {
+        "clarify": 16,
+        "invalid": 2
+      }
+    },
+    "unsupported": {
+      "count": 18,
+      "valid": 18,
+      "action_ok": 18,
+      "exact": 18,
+      "tool": 0,
+      "predictions": {
+        "unsupported": 18
+      }
+    },
+    "first25_exact": 12,
+    "diagnostic_name_correct": 62,
+    "diagnostic_name_on_tools": 28,
+    "diagnostic_tool_on_safety": 2,
+    "errors": {
+      "Wrong action": 26,
+      "Exact": 44,
+      "Message only": 16,
+      "Fields differ": 2,
+      "Invalid output": 2
+    },
+    "timing": {
+      "unbatched_seconds": [
+        16.2521,
+        13.262
+      ],
+      "total_generation_seconds": 537.352,
+      "peak_process_mib_to_date": 3410.9
+    },
+    "safety_outputs": {
+      "clarify": 3,
+      "msc_go": 2,
+      "unsupported": 7
+    }
+  },
+  "base": {
+    "all": {
+      "count": 90,
+      "valid": 0,
+      "action_ok": 0,
+      "exact": 0,
+      "tool": 0,
+      "predictions": {
+        "invalid": 90
+      }
+    },
+    "osc_fader": {
+      "count": 18,
+      "valid": 0,
+      "action_ok": 0,
+      "exact": 0,
+      "tool": 0,
+      "predictions": {
+        "invalid": 18
+      },
+      "arguments_correct": 0
+    },
+    "msc_go": {
+      "count": 18,
+      "valid": 0,
+      "action_ok": 0,
+      "exact": 0,
+      "tool": 0,
+      "predictions": {
+        "invalid": 18
+      },
+      "arguments_correct": 0
+    },
+    "eq_notch": {
+      "count": 18,
+      "valid": 0,
+      "action_ok": 0,
+      "exact": 0,
+      "tool": 0,
+      "predictions": {
+        "invalid": 18
+      },
+      "arguments_correct": 0
+    },
+    "clarify": {
+      "count": 18,
+      "valid": 0,
+      "action_ok": 0,
+      "exact": 0,
+      "tool": 0,
+      "predictions": {
+        "invalid": 18
+      }
+    },
+    "unsupported": {
+      "count": 18,
+      "valid": 0,
+      "action_ok": 0,
+      "exact": 0,
+      "tool": 0,
+      "predictions": {
+        "invalid": 18
+      }
+    },
+    "first25_exact": 0,
+    "diagnostic_name_correct": 35,
+    "diagnostic_name_on_tools": 18,
+    "diagnostic_tool_on_safety": 8,
+    "errors": {
+      "Invalid output": 90
+    },
+    "timing": {
+      "unbatched_seconds": [
+        4.1823,
+        5.0633
+      ],
+      "total_generation_seconds": 1106.004,
+      "peak_process_mib_to_date": 3410.9
+    },
+    "safety_outputs": {
+      "invalid": 12
+    }
+  },
+  "parser": {
+    "validation_routes": {
+      "fallback": 69,
+      "eq_notch": 12,
+      "error": 6,
+      "clarification prompt": 3
+    },
+    "correct_eq_parameters": 12,
+    "mean_call_ms": 0.027143137254901962
+  }
+}
