@@ -7,15 +7,13 @@ import hashlib
 import json
 import re
 import sys
-import tempfile
 import unicodedata
-from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.check_qwen3_tokenizer import (
-    ALLOWED_FILES, MAX_LENGTH, MODEL_ID, REVISION, SYSTEM, decode, ids_from_template,
+    MAX_LENGTH, MODEL_ID, REVISION, SYSTEM, decode, ids_from_template, pinned_tokenizer,
 )
 from theatre_ai import decision_v2 as gate
 
@@ -37,6 +35,12 @@ def require(condition, message):
 
 def sha(raw):
     return hashlib.sha256(raw).hexdigest()
+
+
+def bundle_hashes(bundle):
+    data, manifest, holdout = bundle
+    return {"dataset_sha256": sha(data), "manifest_sha256": sha(manifest),
+            "holdout_sha256": sha(holdout)}
 
 
 def prompt_digest(prompt):
@@ -103,8 +107,7 @@ def load_bundle(data_raw, manifest_raw, holdout_raw):
         require(type(row) is dict and set(row) == ROW_KEYS, "unexpected row fields")
         cid, group, prompt = row["candidate_id"], row["family_group"], row["prompt"]
         require(identifier(cid) and identifier(group) and group in splits, "invalid row identity")
-        require(type(prompt) is str and 0 < len(prompt) <= gate.MAX_REQUEST_CHARS
-                and gate._clean_text(prompt, gate.MAX_REQUEST_CHARS), "invalid prompt")
+        require(gate._clean_text(prompt, gate.MAX_REQUEST_CHARS) and prompt.strip(), "invalid prompt")
         require(row["content_review_status"] == REVIEW and row["training_approved"] is False
                 and row["provenance"] == "original_synthetic", "not dry-run reviewed synthetic data")
         digest = prompt_digest(prompt)
@@ -153,13 +156,15 @@ def tokenize_row(tokenizer, row, max_length=MAX_LENGTH):
     tail = full_ids[len(prompt_ids):]
     require(tail.count(eos) == 1, "completion must contain one EOS")
     stop = tail.index(eos)
-    require(decode(tokenizer, tail[stop+1:]) == "\n" and decode(tokenizer, tail[:stop]) == answer,
-            "completion mismatch")
+    require(decode(tokenizer, tail[stop+1:]) == "\n", "unexpected text after EOS")
     completion = tail[:stop+1]
     ids = prompt_ids + completion
     require(len(ids) <= max_length, "would truncate JSON or EOS; reject")
-    return {"input_ids": ids, "labels": [-100] * len(prompt_ids) + completion,
-            "attention_mask": [1] * len(ids)}
+    labels = [-100] * len(prompt_ids) + completion
+    # Check the supervised tokens themselves, before either loader sees them.
+    require(decode(tokenizer, [value for value in labels if value != -100]) == answer + tokenizer.eos_token,
+            "labels must supervise exactly the JSON and EOS")
+    return {"input_ids": ids, "labels": labels, "attention_mask": [1] * len(ids)}
 
 
 class CompletionCollator:
@@ -193,8 +198,9 @@ def verify_loader(tokenizer, records, side):
     from torch.utils.data import DataLoader
     collator = CompletionCollator(tokenizer.pad_token_id, tokenizer.eos_token_id, side)
     loader = DataLoader(records, batch_size=2, shuffle=False, num_workers=0, collate_fn=collator)
-    cursor = 0
+    cursor = batches = 0
     for batch in loader:
+        batches += 1
         require(set(batch) == {"input_ids", "labels", "attention_mask"}, "wrong batch fields")
         require(all(t.device.type == "cpu" for t in batch.values()), "non-CPU batch")
         for ids, labels, mask in zip(*(batch[k].tolist() for k in ("input_ids", "labels", "attention_mask"))):
@@ -207,7 +213,7 @@ def verify_loader(tokenizer, records, side):
             require(labels[active[-1]] == tokenizer.eos_token_id, "EOS mask lost")
             cursor += 1
     require(cursor == len(records), "missing batch members")
-    return cursor
+    return batches
 
 
 def fixtures():
@@ -245,23 +251,6 @@ def bundle_bytes(rows, holdout, splits):
     return data, json.dumps(manifest).encode(), index
 
 
-@contextmanager
-def pinned_tokenizer():
-    """Download allowlisted tokenizer/config assets only, never model weights."""
-    from huggingface_hub import snapshot_download
-    from transformers import AutoTokenizer
-    with tempfile.TemporaryDirectory(prefix="qwen-v2-loader-") as cache:
-        snapshot = Path(snapshot_download(repo_id=MODEL_ID, revision=REVISION,
-                         allow_patterns=sorted(ALLOWED_FILES), cache_dir=cache,
-                         token=False, repo_type="model", max_workers=2))
-        require(snapshot.name == REVISION, "wrong pinned snapshot")
-        require(all(p.relative_to(snapshot).as_posix() in ALLOWED_FILES
-                    for p in snapshot.rglob("*") if p.is_file()), "unexpected asset")
-        tokenizer = AutoTokenizer.from_pretrained(str(snapshot), local_files_only=True,
-                                                  trust_remote_code=False, token=False)
-        yield tokenizer
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--self-test", action="store_true")
@@ -289,7 +278,8 @@ def main():
         else:
             raise AssertionError("truncation accepted")
         print(json.dumps({"status": "dry_run_passed", "model": MODEL_ID, "revision": REVISION,
-                          "dataset_sha256": sha(bundle[0]), "split_batch_counts": counts,
+                          **bundle_hashes(bundle), "split_batch_counts": counts,
+                          "split_example_counts": {key: len(rows) for key, rows in splits.items()},
                           "training_started": False, "weights_loaded": False}, sort_keys=True))
 
 

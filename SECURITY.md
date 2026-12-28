@@ -4,7 +4,7 @@
 
 The Docker Compose configuration is intended for local development. It binds the published application port to loopback (127.0.0.1) so it is not exposed to the LAN or internet by default.
 
-The API does not currently implement user authentication or per-session authorization. Do not publish it directly to an untrusted network. Before any shared or public deployment, put it behind an authenticated reverse proxy or gateway, enforce per-user/session authorization, and configure request, upload, and rate limits at that boundary.
+The API uses a shared bearer token and separate session tokens. It does not establish individual user identities. Do not publish it directly to an untrusted network. Before any shared or public deployment, put it behind an authenticated reverse proxy or gateway, enforce per-user authorization, and configure request, upload, and rate limits at that boundary.
 
 ## Reporting a vulnerability
 
@@ -12,7 +12,9 @@ Do not include credentials, private production recordings, performer data, or ot
 
 ## Secrets and dependencies
 
-Keep credentials in local environment files that are not committed. The .env.example pattern is the only environment-file pattern intentionally allowed in Git. CI audits runtime, development, and training dependency sets and scans tracked files for likely secrets.
+Keep credentials in local environment files that are not committed. The .env.example pattern is the only environment-file pattern intentionally allowed in Git. CI audits runtime, development, training and locked Qwen3 dry-run releases and scans tracked files for likely secrets. Preserve these checks when adding manifests. Verify public digests against the source and use dedicated checksum files.
+
+The [v2 dry run](docs/TRAINER_V2_INTEGRATION.md) verifies file integrity and review fields. It cannot authenticate who approved a manifest or establish data rights. Keep review bundles and holdout identities outside Git. Never provide production data, model weights or credentials to this workflow.
 
 ## Local API authentication setup
 

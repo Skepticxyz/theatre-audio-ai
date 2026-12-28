@@ -17,11 +17,13 @@ token, prompt masking, left/right padding masking and fail-closed length
 bounds. The trailing newline after the stop is not a training target. It
 rejects truncation rather than silently losing the answer or stop marker.
 
-The script uses the immutable original checkpoint revision recorded in the
-Acer manifest; it downloads only a small allowlisted set of public tokenizer
-and configuration assets into a temporary cache, never model weights or
-custom code. AutoTokenizer loads locally with trust_remote_code=False and the
-immutable revision. It prints asset sizes and hashes and package versions.
+All three v2 checks download the same five public tokenizer and configuration
+files to a temporary cache at an immutable revision. They check the allowlist
+and [SHA-256 manifest](../scripts/qwen3-tokenizer.sha256) before loading the
+local snapshot with `trust_remote_code=False`. This excludes weights and
+custom code. The smoke test prints asset sizes, digests and package versions.
+The digests match the [earlier tokenizer job](https://github.com/Skepticxyz/theatre-audio-ai/actions/runs/52015696655)
+and a separate download at the pinned revision.
 
 Run on a machine with Internet access and Python 3.12:
 
@@ -39,12 +41,10 @@ free according to [GitHub billing docs](https://docs.github.com/en/billing/conce
 The primary tokenizer package versions are pinned; resolved transitive
 dependencies are logged for reproducibility but not yet hash-locked.
 
-This test does **not** use a TRL data collator or trainer, verify the original
-legacy tool-call serialization, establish semantic generalization, approve
-training data or establish readiness to train. A future dedicated v2 dataset
-loader must independently enforce approval, rights, grouped splits and
-untouched holdouts. A future training pipeline must use the same confirmed
-template/stop rule and verify its actual labels and truncation settings
-against these checks before launching any run.
+The [v2 loader](TRAINING_V2_PIPELINE.md) checks the dry-run review fields,
+grouped splits and holdout identities. The [Trainer dry run](TRAINER_V2_INTEGRATION.md)
+uses a separate hash-locked CPU environment and checks the actual collator.
+These checks do not verify legacy tool-call serialization, authorize training,
+establish data rights or measure model generalization.
 
 Official source: [pinned Qwen tokenizer configuration](https://huggingface.co/Qwen/Qwen3-0.6B/blob/c1899de289a04d12100db370d81485cdf75e47ca/tokenizer_config.json).

@@ -1,8 +1,11 @@
-import copy
 import json
+import tempfile
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
 
-from scripts.validate_training_v2 import bundle_bytes, fixtures, load_bundle, prompt_digest
+from scripts.check_qwen3_tokenizer import ALLOWED_FILES, REVISION, verify_snapshot
+from scripts.validate_training_v2 import bundle_bytes, fixtures, load_bundle, prompt_digest, tokenize_row
 
 
 class TrainingV2PipelineTests(unittest.TestCase):
@@ -31,8 +34,21 @@ class TrainingV2PipelineTests(unittest.TestCase):
 
     def test_hash_mismatch(self):
         data, manifest, index = bundle_bytes(self.rows, self.holdout, self.splits)
-        with self.assertRaises(ValueError):
-            load_bundle(data + b" ", manifest, index)
+        for changed_data, changed_index in ((data + b" ", index), (data, index + b" ")):
+            with self.assertRaisesRegex(ValueError, "input hash mismatch"):
+                load_bundle(changed_data, manifest, changed_index)
+
+    def test_tokenizer_assets_checked_before_loading(self):
+        with tempfile.TemporaryDirectory() as directory:
+            snapshot = Path(directory) / REVISION
+            snapshot.mkdir()
+            for name in ALLOWED_FILES:
+                (snapshot / name).write_bytes(b"changed")
+            with self.assertRaisesRegex(AssertionError, "checksum mismatch"):
+                verify_snapshot(snapshot)
+            (snapshot / "unexpected.bin").touch()
+            with self.assertRaisesRegex(AssertionError, "unexpected tokenizer asset"):
+                verify_snapshot(snapshot)
 
     def test_holdout_family(self):
         self.holdout["families"].append(self.rows[0]["family_group"])
@@ -53,6 +69,37 @@ class TrainingV2PipelineTests(unittest.TestCase):
         self.rows[1]["prompt"] = self.rows[0]["prompt"]
         with self.assertRaises(ValueError):
             self.load()
+
+    def test_normalized_prompt_cannot_cross_splits(self):
+        # Full-width letter, case, and whitespace differences are immaterial.
+        self.rows[4]["prompt"] = "  ＯFFLINE   FADER NOTE FOR CHANNEL 88. "
+        with self.assertRaisesRegex(ValueError, "duplicate or held-out example"):
+            self.load()
+
+    def test_empty_prompt_rejected(self):
+        self.rows[0]["prompt"] = "   "
+        with self.assertRaisesRegex(ValueError, "invalid prompt"):
+            self.load()
+
+    def test_special_tokens_rejected_before_rendering(self):
+        tokenizer = SimpleNamespace(all_special_tokens=["<|im_end|>"])
+        for marker in ("<|im_end|>", "<think>", "</tool_call>"):
+            with self.subTest(marker=marker):
+                for field in ("prompt", "target"):
+                    row = self.load()["train"][0]
+                    if field == "prompt":
+                        row["prompt"] += marker
+                    else:
+                        row["target"]["message"] += marker
+                    with self.assertRaisesRegex(ValueError, "special-token injection"):
+                        tokenize_row(tokenizer, row)
+
+    def test_duplicate_family_assignment_rejected(self):
+        data, manifest, index = bundle_bytes(self.rows, self.holdout, self.splits)
+        duplicate = manifest.replace(b'"family_splits": {',
+                                     b'"family_splits": {"fixture-channel": "validation", ')
+        with self.assertRaisesRegex(ValueError, "duplicate JSON field"):
+            load_bundle(data, duplicate, index)
 
     def test_duplicate_id(self):
         self.rows[1]["candidate_id"] = self.rows[0]["candidate_id"]

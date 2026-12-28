@@ -1,3 +1,5 @@
 -r requirements.txt
 # FastAPI/Starlette TestClient dependency used by tests/test_api.py.
 httpx2
+# Parse the Qwen workflow independently of its own jobs.
+PyYAML==6.0.5
