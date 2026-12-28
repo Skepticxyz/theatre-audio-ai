@@ -1,0 +1,2 @@
+# Optional, preview-only. Not installed by the core app.
+psycopg[binary]==3.3.11
