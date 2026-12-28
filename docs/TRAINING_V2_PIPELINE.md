@@ -20,3 +20,7 @@ This is a separate, non-training entry point. The historical `scripts/train_lora
 See the original pinned tokenizer smoke test and official CPU wheel instructions: https://pytorch.org/get-started/previous-versions/
 
 The separate [Trainer integration dry run](TRAINER_V2_INTEGRATION.md) now reuses these exact pretokenized datasets and collator. It exercises the actual Trainer's dataloaders without forward passes, optimization, pretrained weights or training.
+
+## Targeted cue-safety review intake (R1)
+
+See [30 original cue-safety candidates and guard audit](../data/review/cue-safety-r1.txt). This review-only batch targets the historical ambiguous-cue and live-control errors using six intact families. Exact normalized prompt checks found no matches with the prior 260 candidate, 40 evaluation and 102 historical request records. Semantic/family clearance, exact row approval and schema/guard reconciliation remain outstanding: 6/30 proposed action/reason pairs matched the current deterministic gate; all 25 non-proposal cases remained null and the five inert notes matched. Do not ingest this text file into the loader or change the existing manifests. No evaluation or optimizer eligibility is implied.
