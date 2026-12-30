@@ -25,7 +25,7 @@ jobs:
           pip-compile --upgrade --generate-hashes --allow-unsafe --resolver=backtracking --output-file requirements.lock requirements.txt
           pip-compile --upgrade --generate-hashes --allow-unsafe --resolver=backtracking --output-file requirements-dev.lock requirements-dev.txt
       - name: Upload base locks
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dependency-lock-base
           path: |
@@ -60,7 +60,7 @@ jobs:
       - name: Compile platform-specific training lock
         run: pip-compile --upgrade --generate-hashes --allow-unsafe --resolver=backtracking --output-file requirements-training-${{ matrix.suffix }}.lock requirements-training.txt
       - name: Upload platform training lock
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dependency-lock-training-${{ matrix.suffix }}
           path: requirements-training-${{ matrix.suffix }}.lock
