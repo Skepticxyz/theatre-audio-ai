@@ -17,7 +17,7 @@ import numpy as np
 from fastapi import FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from theatre_ai import acoustics, decision_v2, msc, osc, synth
 
@@ -111,7 +111,7 @@ async def require_api_token(request, call_next):
         bearer = supplied[7:] if supplied.lower().startswith("bearer ") else ""
         if len(expected) < 32:
             return JSONResponse({"detail": "Server API authentication requires a token of at least 32 characters"}, status_code=503)
-        if not bearer or not hmac.compare_digest(expected, bearer):
+        if not bearer or not hmac.compare_digest(expected.encode("utf-8"), bearer.encode("utf-8")):
             return JSONResponse({"detail": "Invalid or missing API bearer token"}, status_code=401)
     return await call_next(request)
 
@@ -231,12 +231,16 @@ async def analyze_audio(file: UploadFile = File(...), rt60_hint: float = 1.2) ->
                 raise ValueError("WAV must contain between 1 and 8 channels")
             if not 8_000 <= fs <= 192_000:
                 raise ValueError("WAV sample rate must be between 8 kHz and 192 kHz")
+            if frame_count < 1:
+                raise ValueError("WAV contains no audio frames")
             if frame_count * channels > MAX_WAV_SAMPLES:
                 raise ValueError("WAV contains too many samples for analysis")
             frames = wav.readframes(frame_count)
+            if len(frames) != frame_count * channels * sample_width:
+                raise ValueError("WAV audio frames are truncated")
         if sample_width not in (2, 4):
             raise ValueError("Only 16-bit or 32-bit WAV samples are supported")
-        dtype = np.int16 if sample_width == 2 else np.int32
+        dtype = np.dtype("<i2") if sample_width == 2 else np.dtype("<i4")
         arr = np.frombuffer(frames, dtype=dtype).astype(np.float64)
         arr /= float(np.iinfo(dtype).max)
         if channels > 1:
@@ -244,23 +248,34 @@ async def analyze_audio(file: UploadFile = File(...), rt60_hint: float = 1.2) ->
     except (wave.Error, EOFError, ValueError) as exc:
         raise HTTPException(400, f"Invalid WAV: {exc}")
 
-    rt60 = float(acoustics.rt60_schroeder(arr, fs))
-    gbf_db, ring_hz = acoustics.gain_before_feedback(arr, fs)
-    sti = float(acoustics.sti(arr, fs))
+    limitations = [
+        "Synthetic or measured IR data determines the quality of this estimate.",
+        "STI is a simplified noise-free estimate and requires calibrated validation.",
+        "Gain-before-feedback is magnitude-only and ignores phase.",
+    ]
+    rt60 = gbf_db = ring_hz = sti = None
+    if not np.any(arr):
+        limitations.append("Silent input: no acoustic estimate is available.")
+    else:
+        value = float(acoustics.rt60_schroeder(arr, fs))
+        if np.isfinite(value) and value > 0:
+            rt60 = round(value, 3)
+        gbf, ring = acoustics.gain_before_feedback(arr, fs)
+        gbf_db, ring_hz = round(float(gbf), 2), round(float(ring), 1)
+        if fs >= 24000:
+            sti = round(float(acoustics.sti(arr, fs)), 3)
+        else:
+            limitations.append("STI unavailable: sample rate cannot support the full seven octave bands.")
     return {
         "filename": file.filename,
         "sample_rate_hz": fs,
         "channels": channels,
         "duration_s": round(len(arr) / fs, 3),
-        "rt60_s": None if not np.isfinite(rt60) else round(rt60, 3),
-        "sti_estimate": round(sti, 3),
-        "gain_before_feedback_db": round(gbf_db, 2),
-        "ring_hz": round(ring_hz, 1),
-        "limitations": [
-            "Synthetic or measured IR data determines the quality of this estimate.",
-            "STI is a simplified noise-free estimate and requires calibrated validation.",
-            "Gain-before-feedback is magnitude-only and ignores phase.",
-        ],
+        "rt60_s": rt60,
+        "sti_estimate": sti,
+        "gain_before_feedback_db": gbf_db,
+        "ring_hz": ring_hz,
+        "limitations": limitations,
     }
 
 
@@ -268,6 +283,8 @@ async def analyze_audio(file: UploadFile = File(...), rt60_hint: float = 1.2) ->
 def synthetic_scenario(rt60: float = 1.2, seed: int = 1) -> dict:
     if not 0.2 <= rt60 <= 10:
         raise HTTPException(400, "rt60 must be between 0.2 and 10 seconds")
+    if not 0 <= seed <= 2**32 - 1:
+        raise HTTPException(400, "seed must be between 0 and 4294967295")
     rng = np.random.default_rng(seed)
     ir, fs = synth.synth_ir(rt60=rt60, rng=rng)
     result = {
@@ -287,52 +304,40 @@ def chat_action(message: str) -> dict:
     if len(message) > 2048:
         return {"error": "Message must be 2048 characters or fewer."}
     text = message.strip()
-    channel_match = re.search(r"\bchannel\s+([0-9]+)\b", text, re.I)
-    if channel_match:
-        fader_match = re.search(r"\bfader\b", text[channel_match.end():], re.I)
-        if fader_match:
-            level_text = text[channel_match.end() + fader_match.end():].strip()
-            if level_text.lower().startswith("to"):
-                level_text = level_text[2:].strip()
-            level_chars = []
-            decimal_seen = False
-            for char in level_text:
-                if char.isdigit():
-                    level_chars.append(char)
-                elif char == ".":
-                    if decimal_seen:
-                        return {"error": "Fader value must be a valid decimal number."}
-                    decimal_seen = True
-                    level_chars.append(char)
-                elif level_chars:
-                    break
-                else:
-                    continue
-            if level_chars and any(char.isdigit() for char in level_chars):
-                channel = int(channel_match.group(1))
-                level = float("".join(level_chars))
-                address = f"/ch/{channel:02d}/mix/fader"
-                try:
-                    return encode_osc(OSCRequest(address=address, args=[level]))
-                except HTTPException as exc:
-                    return {"error": exc.detail}
+    # Legacy preview parser: accept only an unambiguous complete numeric expression.
+    if re.search(r"\bchannel\b.*\bfader\b", text, re.I):
+        match = re.fullmatch(r"(?:set\s+)?channel\s+([0-9]+)\s+fader\s+(?:to\s+)?([+-]?[0-9]+(?:\.[0-9]+)?)", text, re.I)
+        if match is None:
+            return {"error": "Fader value must be a valid decimal number and channel must be explicit."}
+        channel, level = int(match.group(1)), float(match.group(2))
+        if not 1 <= channel <= 48 or not 0 <= level <= 1:
+            return {"error": "Channel must be 1–48 and normalized fader value must be 0–1."}
+        try:
+            return encode_osc(OSCRequest(address=f"/ch/{channel:02d}/mix/fader", args=[level]))
+        except (HTTPException, ValidationError) as exc:
+            return {"error": exc.detail if isinstance(exc, HTTPException) else "Invalid OSC preview."}
 
-    msc_match = re.search(r"(?:go|fire)\s+(?:cue\s+)?([0-9]+(?:\.[0-9]+)?).*(?:device\s+)?(\d+)?", text, re.I)
-    if msc_match:
-        cue = msc_match.group(1)
-        device = int(msc_match.group(2) or 127)
-        if device > 127:
-            return {"error": "MSC device ID must be between 0 and 127"}
-        return build_msc(MSCRequest(command="GO", device_id=device, cue=cue))
+    if re.match(r"(?:go|fire)\b", text, re.I):
+        match = re.fullmatch(r"(?:go|fire)\s+(?:cue\s+)?([0-9]+(?:\.[0-9]+)?)\s+(?:on\s+)?(?:MSC\s+)?device\s+([0-9]+)\.?", text, re.I)
+        if match is None:
+            return {"error": "Offline MSC preview requires an explicit cue and device ID."}
+        cue, device = match.group(1), int(match.group(2))
+        if not 0 <= device <= 126:
+            return {"error": "Offline MSC preview requires an individual device ID between 0 and 126."}
+        try:
+            return build_msc(MSCRequest(command="GO", device_id=device, cue=cue))
+        except (HTTPException, ValidationError) as exc:
+            return {"error": exc.detail if isinstance(exc, HTTPException) else "Invalid MSC preview."}
 
-    if re.search(r"notch|feedback|eq", text, re.I):
-        numbers = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", text)]
-        if len(numbers) >= 3:
-            cuts = [{"freq_hz": numbers[0], "gain_db": numbers[1], "q": numbers[2]}]
-            return build_notches(NotchRequest(cuts=cuts))
-        return {
-            "message": "Provide a notch as: frequency, gain dB, and Q (for example 1000 Hz, -9 dB, Q 8)."
-        }
+    if re.search(r"\b(?:notch|feedback|eq)\b", text, re.I):
+        match = re.fullmatch(r"(?:add\s+)?(?:notch|eq)\s+([+-]?[0-9]+(?:\.[0-9]+)?)\s*(?:Hz)?\s+([+-]?[0-9]+(?:\.[0-9]+)?)\s*(?:dB)?\s+(?:Q\s+)?([+-]?[0-9]+(?:\.[0-9]+)?)", text, re.I)
+        if match is None:
+            return {"message": "Provide a notch as: frequency, gain dB, and Q (for example 1000 Hz, -9 dB, Q 8)."}
+        try:
+            freq, gain, q = map(float, match.groups())
+            return build_notches(NotchRequest(cuts=[{"freq_hz": freq, "gain_db": gain, "q": q}]))
+        except (HTTPException, ValidationError) as exc:
+            return {"error": exc.detail if isinstance(exc, HTTPException) else "Invalid EQ preview; check frequency, cut and Q."}
 
     return {
         "message": "Try: \"Set channel 3 fader to 0.75\", \"Fire cue 12.5 on MSC device 1\", or \"Add notch 1000 Hz -9 dB Q 8\"."

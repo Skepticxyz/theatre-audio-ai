@@ -98,6 +98,48 @@ class ApiTests(unittest.TestCase):
         self.assertIn("error", response.json())
         self.assertIn("valid decimal", response.json()["error"])
 
+    def test_non_ascii_bearer_is_rejected(self):
+        response = self.client.get("/api/dataset/summary", headers=[(b"Authorization", b"Bearer \xe9")])
+        self.assertEqual(response.status_code, 401)
+
+    def test_invalid_seed(self):
+        for seed in (-1, 2**32):
+            self.assertEqual(self.client.post(f"/api/synthetic/scenario?seed={seed}").status_code, 400)
+
+    def test_strict_legacy_previews(self):
+        session_id = self.create_session("Preview regression")
+        for message in ("Set channel 3 fader to -0.5", "Set channel 3 fader to 0.5 dB",
+                        "Fire cue 12.5", "Fire cue 12.5 on MSC device 127",
+                        "Add notch 1000 Hz +9 dB Q 8"):
+            result = self.client.post("/api/chat", json={"session_id": session_id, "message": message}, headers=self.session_headers(session_id))
+            self.assertEqual(result.status_code, 200)
+            self.assertIn("error", result.json(), message)
+            self.assertNotIn("hex", result.json())
+        result = self.client.post("/api/chat", json={"session_id": session_id, "message": "Fire cue 12.5 on MSC device 1"}, headers=self.session_headers(session_id))
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(bytes.fromhex(result.json()["hex"])[2], 1)
+
+    def test_wav_invalid_and_unmeasurable_inputs(self):
+        def wav_data(fs, frames):
+            buffer = io.BytesIO()
+            with wave.open(buffer, "wb") as wav:
+                wav.setnchannels(1)
+                wav.setsampwidth(2)
+                wav.setframerate(fs)
+                wav.writeframes(frames)
+            return buffer.getvalue()
+        def analyze(data):
+            return self.client.post("/api/acoustics/analyze", files={"file": ("synthetic.wav", data, "audio/wav")})
+        self.assertEqual(analyze(wav_data(48000, b"")).status_code, 400)
+        self.assertEqual(analyze(wav_data(48000, b"\0" * 1000)[:-2]).status_code, 400)
+        result = analyze(wav_data(48000, b"\0" * 1000))
+        self.assertEqual(result.status_code, 200)
+        for field in ("rt60_s", "sti_estimate", "gain_before_feedback_db", "ring_hz"):
+            self.assertIsNone(result.json()[field])
+        result = analyze(wav_data(8000, b"\x01\x00" + b"\0" * 15998))
+        self.assertEqual(result.status_code, 200)
+        self.assertIsNone(result.json()["sti_estimate"])
+
     def test_synthetic_scenario(self):
         response = self.client.post("/api/synthetic/scenario?rt60=1.2&seed=1")
         self.assertEqual(response.status_code, 200)
