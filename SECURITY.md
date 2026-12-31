@@ -4,6 +4,8 @@
 
 The Docker Compose configuration is intended for local development. It binds the published application port to loopback (127.0.0.1) so it is not exposed to the LAN or internet by default.
 
+Docker builds use an allowlisted context and explicit runtime copies; local credential files, session databases, Git metadata, private archives and model weights are excluded. Automatic Vercel Git deployments are disabled by repository configuration; any hosted deployment must be separately authorized.
+
 The API uses a shared bearer token and separate session tokens. It does not establish individual user identities. Do not publish it directly to an untrusted network. Before any shared or public deployment, put it behind an authenticated reverse proxy or gateway, enforce per-user authorization, and configure request, upload, and rate limits at that boundary.
 
 ## Reporting a vulnerability
