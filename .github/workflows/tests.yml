@@ -36,17 +36,10 @@ jobs:
       - name: Scan tracked files for secrets
         shell: bash
         run: |
-          detect-secrets scan --all-files --exclude-files '^\.git/|^data/sft_tools\.jsonl$|^tests/test_all\.py$' > /tmp/detect-secrets.json
-          python - <<'PY'
-          import json
-          import sys
-          with open("/tmp/detect-secrets.json", encoding="utf-8") as source:
-              findings = json.load(source).get("results", {})
-          if findings:
-              print(json.dumps(findings, indent=2))
-              sys.exit("Potential secrets detected; review findings before merging.")
-          print("No potential secrets detected.")
-          PY
+          detect-secrets scan --exclude-files '^\.git/' > /tmp/detect-secrets.json
+          python -m scripts.check_secret_scan /tmp/detect-secrets.json
+      - name: Verify secret scanner fixture exceptions
+        run: python -m unittest tests/test_secret_scan.py
       - name: Benchmark runner tests
         run: python -m unittest tests.test_benchmark
       - name: Temporal feedback screening tests

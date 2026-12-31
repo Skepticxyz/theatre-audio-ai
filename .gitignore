@@ -6,3 +6,21 @@ theatre_sessions.db
 .env.*
 !.env.example
 !.env.*.example
+
+# Local model/training artifacts and private workspaces (never add with -f).
+.venv-*/
+venv/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.safetensors
+*.gguf
+*.pt
+*.pth
+*.ckpt
+checkpoints/
+outputs/
+private/
+local/
