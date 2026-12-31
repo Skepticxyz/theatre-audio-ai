@@ -1,0 +1,32 @@
+# Default deny: only the runtime source, dependency manifests and synthetic CSV
+# required by the application are sent to the builder.
+**
+!Dockerfile
+!requirements.txt
+!requirements.lock
+!app/
+!app/*.py
+!app/static/
+!app/static/*.html
+!app/static/*.css
+!app/static/*.js
+!theatre_ai/
+!theatre_ai/*.py
+!data/
+!data/virtual_theater/
+!data/virtual_theater/virtual_theater_data.csv
+# Defensive final exclusions, including nested local secrets and artifacts.
+.git
+**/.git
+**/.env
+**/.env.*
+**/*.db
+**/*.sqlite*
+**/*.db-*
+**/__pycache__
+**/*.py[cod]
+**/*.pem
+**/*.key
+**/*.safetensors
+**/checkpoints
+**/private
