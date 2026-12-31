@@ -27,3 +27,6 @@ jobs:
         run: python tests/test_all.py
       - name: API regression tests
         run: python -m unittest tests/test_api.py
+
+      - name: Strict offline protocol validation
+        run: python -m unittest tests/test_protocol_validation.py

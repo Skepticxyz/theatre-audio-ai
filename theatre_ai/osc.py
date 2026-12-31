@@ -3,6 +3,7 @@
 Used as the only path from model output to protocol bytes.
 """
 import struct
+import math
 
 _ADDR_FORBIDDEN = set("#*,?[]{}")
 MAX_FRAME_BYTES = 2_048
@@ -16,7 +17,7 @@ def _valid_address(address: str) -> bool:
         return False
     if "//" in address:
         return False
-    return all(char not in _ADDR_FORBIDDEN and not char.isspace() for char in address)
+    return all(char not in _ADDR_FORBIDDEN and not char.isspace() and ord(char) >= 32 and ord(char) != 127 for char in address)
 
 
 def _pad(value: bytes) -> bytes:
@@ -38,9 +39,16 @@ def encode(address: str, *args) -> bytes:
             tags += "i"
             payload += struct.pack(">i", arg)
         elif isinstance(arg, float):
+            if not math.isfinite(arg):
+                raise ValueError("non-finite OSC float")
             tags += "f"
-            payload += struct.pack(">f", arg)
+            try:
+                payload += struct.pack(">f", arg)
+            except OverflowError as exc:
+                raise ValueError("OSC float32 overflow") from exc
         elif isinstance(arg, str):
+            if "\x00" in arg:
+                raise ValueError("OSC string contains an embedded NUL")
             encoded = arg.encode("utf-8")
             if len(encoded) > MAX_FRAME_BYTES:
                 raise ValueError("OSC string is too long")
@@ -68,6 +76,8 @@ def decode(data: bytes):
         next_index = (end // 4 + 1) * 4
         if next_index > len(data):
             raise ValueError("truncated OSC padding")
+        if any(data[end:next_index]):
+            raise ValueError("nonzero OSC string padding")
         return data[index:end].decode("utf-8"), next_index
 
     address, index = read_string(0)
@@ -87,7 +97,10 @@ def decode(data: bytes):
         elif tag == "f":
             if index + 4 > len(data):
                 raise ValueError("truncated OSC float32")
-            output.append(struct.unpack(">f", data[index:index + 4])[0])
+            number = struct.unpack(">f", data[index:index + 4])[0]
+            if not math.isfinite(number):
+                raise ValueError("non-finite OSC float")
+            output.append(number)
             index += 4
         elif tag == "s":
             value, index = read_string(index)
